@@ -9,7 +9,7 @@
 
 ## when（简单条件，无公式）
 
-写在节点公共字段上。条件失败则该节点失败，走 `onFail`。协议必须 `"1.1"`。
+写在节点公共字段上。条件失败则该节点失败，走 `onFail`。
 
 ```json
 "when": {
@@ -36,4 +36,4 @@
 | `items[].type` | `image` \| `text` \| `color` \| `node` |
 | `invert` | 可选，`true` 表示取反 |
 
-`node` 条件必须带 `packageName` + `nodeClass` + `nodeDepth`，先 dump。上面的 `nodeDepth: 8` 只是形状示例。
+`node` 条件必须带 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一，先 dump。可选 `nodeIndex`、`searchRegion`。上面的 `nodeDepth: 8` 只是形状示例。`when.color` 省略 `threshold` 时按 `0.95`。

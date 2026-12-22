@@ -1,0 +1,13 @@
+{
+  "name": "auto-touch-skill",
+  "owner": {
+    "name": "unknownzhouz"
+  },
+  "plugins": [
+    {
+      "name": "auto-touch-skill",
+      "source": ".",
+      "description": "Generate plaintext AutoTouch task bundles from authorized Android capture."
+    }
+  ]
+}

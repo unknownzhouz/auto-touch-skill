@@ -5,7 +5,7 @@
 ## 步骤
 
 1. `capture` 确认目标文字在当前页。
-2. 标准控件页可先 `dump-ui`：若节点稳定，改走 `clickNode`。
+2. 标准控件页可先 `dump-ui --query "<目标文字>"`：若节点稳定，改走 `clickNode`。
 3. 写 `clickText`：
    - `text` 用完整可见文案；多关键词用 `@@`
    - 游戏 / WebView / dump 空：`"source": "ocr"`

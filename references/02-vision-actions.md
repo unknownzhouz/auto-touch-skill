@@ -1,7 +1,7 @@
 # 识别与节点动作
 
 公共字段见 [ir-schema.md](ir-schema.md)，边界见 [constraints.md](constraints.md)。  
-先走 [playbooks/choose-locator.md](playbooks/choose-locator.md)。`clickNode` / `scrollRow` 必须先 `tool.py dump-ui`。完整步骤见 [playbooks/node-click-flow.md](playbooks/node-click-flow.md)、[playbooks/click-text-flow.md](playbooks/click-text-flow.md)、[playbooks/scroll-list.md](playbooks/scroll-list.md)、[playbooks/crop-click-image.md](playbooks/crop-click-image.md)。
+先走 [playbooks/choose-locator.md](playbooks/choose-locator.md)。`clickNode` / `scrollRow` 必须先 `tool.py dump-ui --query`，只用 stdout 匹配节点。完整步骤见 [playbooks/node-click-flow.md](playbooks/node-click-flow.md)、[playbooks/click-text-flow.md](playbooks/click-text-flow.md)、[playbooks/scroll-list.md](playbooks/scroll-list.md)、[playbooks/crop-click-image.md](playbooks/crop-click-image.md)。
 
 ## clickImage
 
@@ -11,7 +11,7 @@
 | `searchRegion` | 否 | `[left,top,right,bottom]`；优先用 crop 返回值 |
 | `threshold` | 否 | `0.5`~`0.99`，建议 `0.85` |
 | `checkCount` / `checkIntervalMs` | 否 | 重复检测 |
-| `duration` | 否 | 找到后按下时长 |
+| `duration` | 否 | 找到后按下时长；若填写必须 `< 100`，建议 `80` |
 
 ## clickText
 
@@ -20,7 +20,7 @@
 | `text` | 是 | 目标文字；多关键词用 `@@` |
 | `source` | 否 | `ocr`（默认）或 `node` |
 | `matchMode` | 否 | `contains`（默认）\| `exact` \| `similar` |
-| `matchIndex` | 否 | 第几个；`1` 第一个，`-1` 最后一个，`0` 全部 |
+| `matchIndex` | 否 | 第几个；默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个 |
 | `searchRegion` | 否 | 限制查找范围 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
@@ -31,7 +31,7 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `color` | 是 | `#RRGGBB`，用 `tool.py color` 读取 |
-| `threshold` | 否 | `0.5`~`0.99` |
+| `threshold` | 否 | `0.5`~`0.99`；省略时导入按 `0.95` |
 | `searchRegion` | 否 | 查找区域 |
 | `x`, `y` | 否 | 指定点取色；必须成对出现 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
@@ -49,7 +49,7 @@
 | `nodeText` | 三选一 | 控件文字 |
 | `nodeDesc` | 三选一 | content-desc。仅当 `nodeText` 为空时参与匹配 |
 | `textMatch` | 否 | `exact`（默认）\| `contains` |
-| `nodeIndex` | 否 | 第几个；默认 1 |
+| `nodeIndex` | 否 | 第几个；默认 `1`。`0` 也是第一个，`-1` 最后一个 |
 | `clickMode` | 否 | `gesture`（默认）\| `node` |
 | `searchRegion` | 否 | 限制查找范围 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
@@ -81,8 +81,9 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `packageName`, `nodeClass` | 是 | 滚动控件 |
-| `nodeDepth` | 是 | dump 的 depth，根节点为 1 |
-| `nodeId`, `nodeIndex` | 否 | 进一步定位 |
+| `nodeDepth` | 是 | dump 的整数 depth，根节点为 1。不能写 `"10-15"` |
+| `nodeId` | 否 | 稳定 resource-id |
+| `nodeIndex` | 否 | 省略或 `0` 表示第一个匹配；`≥ 1` 第 N 个。不能写 `-1` |
 | `scrollType` | 否 | `row`（默认）\| `page` |
 | `row` | `scrollType=row` 或省略时必填 | 目标行号 |
 | `scrollInterval` | 否 | 一次滚几行 |

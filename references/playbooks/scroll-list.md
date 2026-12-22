@@ -4,10 +4,11 @@
 
 ## 步骤
 
-1. 打开列表页，`dump-ui -o ./task_bundle/.capture/nodes.json`，找 `scrollable: true` 的节点。
+1. 打开列表页，`dump-ui --query "<列表文字或类名>" -o ./task_bundle/.capture/nodes.json`，用 stdout 匹配结果找 `scrollable: true` 的节点。不要把完整 nodes.json 读进对话。
 2. 写入 `scrollRow`：
-   - 必填 `packageName` + `nodeClass` + `nodeDepth`（抄 dump 的 `depth`）
+   - 必填 `packageName` + `nodeClass` + 整数 `nodeDepth`（抄 dump 的 `depth`，不能写范围）
    - 有稳定 `nodeId` 就带上
+   - `nodeIndex` 省略或写 `0`；不要写 `-1`
    - 默认 `scrollType: row`，并写目标 `row`
    - 不要写 `nodeText`
 3. 滚完后再 [choose-locator.md](choose-locator.md) 点击目标项。

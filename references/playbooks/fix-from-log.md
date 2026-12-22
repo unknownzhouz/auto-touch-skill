@@ -9,7 +9,7 @@
 1. `info`：resolution / 方向是否已变
 2. `current-app`：是否还在目标 App
 3. `capture` 到 `.capture/screen.png`
-4. 涉及节点或列表时重新 `dump-ui`
+4. 涉及节点或列表时重新 `dump-ui --query "<目标>" -o ./task_bundle/.capture/nodes.json`，只根据 stdout 匹配节点改字段
 5. 对照当前 `script.json` 的对应 id
 
 没有现场时，只改用户明确指出的字段，不要整份重写。

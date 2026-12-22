@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "1.1",
+  "skillVersion": "1.6.0",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "generator": "auto-touch-skill/examples",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "orientation": "portrait"
+}

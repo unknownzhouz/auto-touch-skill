@@ -1,0 +1,16 @@
+{
+  "name": "auto-touch-skill",
+  "owner": {
+    "name": "unknownzhouz"
+  },
+  "metadata": {
+    "description": "AutoTouch task bundle skill marketplace"
+  },
+  "plugins": [
+    {
+      "name": "auto-touch-skill",
+      "source": ".",
+      "description": "Generate plaintext AutoTouch task bundles from authorized Android capture."
+    }
+  ]
+}

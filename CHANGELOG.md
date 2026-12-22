@@ -1,9 +1,45 @@
 # Changelog
 
-Skill 版本与 `protocolVersion` 分开记录。当前协议为 `1.1`，仍接受仅含 v1 动作的 `1.0` 包。
+Skill 版本与 `protocolVersion` 分开记录。当前协议固定为 `1.1`。
+
+## 1.6.0 — 2026-12-22
+
+- 补齐 Grok Build / Cursor 安装路径、显式 `/auto-touch-skill` 调用，以及 GitHub 插件市场文件
+- 新增用户说明 `references/usage.md`：怎么提问、离线 / 真机 / Cloud 差异、交付复查
+- 新增 `doctor`：检查 Python 3.10+、Pillow、adb、设备和当前工作区是否可写
+- SKILL 增加 token 纪律：禁止读工具源码和 Schema，禁止把完整 dump / 截图像素贴进对话
+- `dump-ui` 无 `--query` 时不再把节点打到 stdout；默认最多打印 12 个匹配节点
+- README 改为在用户工作区使用，普通用户用 `doctor` 做前置检查
+- App 侧编译器已用当前 examples 和 `pack` 出的 zip 做过导入校验；导入界面仍未接入
+
+## 1.5.0 — 2026-12-22
+
+- 按引擎真实能力收紧动作：`extract.mode=node` 必须 `nodeId`；`scrollRow.nodeDepth` 必须整数；`scrollRow.nodeIndex` 禁止 `-1`
+- 去掉 `key.powerLong`；`variable` 按声明类型限制四则和 `judge`；HTTP GET 禁止 `body`
+- 写清找色默认 `threshold` `0.95`、手势首点 `durationMs` 会被置 `0`、`clickText.matchIndex=0` 表示第一个
+- `dump-ui` 增加 `extractNodeDraft`；`when.node` 允许 `nodeIndex` 与 `searchRegion`
+- App 导入只接受协议 `1.1`，并同步上述动作边界
+
+## 1.4.0 — 2026-12-22
+
+- 协议收敛为仅 `"1.1"`，去掉 `1.0` 兼容和 v1/v2 双轨说明
+- `script.resolution` 必填；顶层动作必须写 `itemType=action`
+- 数值变量 `value` 必须是 JSON 数字；文本变量必须是字符串
+- manifest / script 的 `dpi` 若都写了必须一致
+- 样例全部升到协议 `1.1`
+
+## 1.3.2 — 2026-12-22
+
+- `validate` 对齐 App 导入边界：协议必须一致、PNG 真伪/边长/大小、文本文件大小与行数、JSON 体积、zip 条目与体积
+- 连点 / 区域点击 `intervalMs` 上限 60000；找图类 `duration` 必须小于 100；手势点时长合计不超过 60000
+- 节点总数（含组内）上限 300；分辨率上限 20000；`taskName` 禁止斜杠；脚本文件上限 20000 字
+- 数值变量的 `value` 必须可解析为数字
+- README / SKILL 补充跨模型导入条件与安装目录名
 
 ## 1.3.1 — 2026-12-21
 
+- Skill 迁到独立仓 https://github.com/unknownzhouz/auto-touch-skill
+- README 补充克隆与安装说明
 - `validate` 接入 `schemas/ir.schema.json` 与 `manifest.schema.json`
 - 节点动作缺 dump、dump 对不上字段，从 warning 升为 error
 - `dump-ui -o` 落盘完整未过滤节点；`--query` 只影响阅读用的匹配结果

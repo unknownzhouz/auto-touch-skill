@@ -1,0 +1,12 @@
+{
+  "name": "auto-touch-skill",
+  "version": "1.6.0",
+  "description": "Generate plaintext AutoTouch task bundles from authorized Android capture.",
+  "author": {
+    "name": "unknownzhouz"
+  },
+  "homepage": "https://github.com/unknownzhouz/auto-touch-skill",
+  "repository": "https://github.com/unknownzhouz/auto-touch-skill",
+  "license": "MIT",
+  "keywords": ["android", "adb", "automation", "autotouch"]
+}

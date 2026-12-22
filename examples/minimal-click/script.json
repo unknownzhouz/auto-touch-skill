@@ -1,9 +1,12 @@
 {
-  "protocolVersion": "1.0",
+  "protocolVersion": "1.1",
   "taskName": "示例-打开并点击",
   "description": "最小可导入示例",
   "launchType": "immediate",
-  "resolution": { "width": 1080, "height": 2400 },
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
   "dpi": 480,
   "items": [
     {
@@ -13,8 +16,12 @@
       "name": "打开应用",
       "packageName": "com.android.settings",
       "delayMs": 1500,
-      "onSuccess": { "type": "next" },
-      "onFail": { "type": "stop" }
+      "onSuccess": {
+        "type": "next"
+      },
+      "onFail": {
+        "type": "stop"
+      }
     },
     {
       "itemType": "action",
@@ -24,8 +31,12 @@
       "x": 540,
       "y": 1200,
       "delayMs": 800,
-      "onSuccess": { "type": "next" },
-      "onFail": { "type": "stop" }
+      "onSuccess": {
+        "type": "next"
+      },
+      "onFail": {
+        "type": "stop"
+      }
     }
   ]
 }

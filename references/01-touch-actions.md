@@ -16,7 +16,7 @@
 |------|------|------|
 | `x`, `y` | 是 | 像素 |
 | `clickCount` | 是 | 连续次数 `1 ~ 1000` |
-| `intervalMs` | 否 | 两次点击间隔；默认按 100 理解 |
+| `intervalMs` | 否 | 两次点击间隔 `1 ~ 60000`；默认按 100 理解 |
 | `duration` | 否 | 单次按下时长；**必须小于**间隔，建议 `80` |
 
 ## clickArea
@@ -27,7 +27,7 @@
 |------|------|------|
 | `region` | 是 | `[left,top,right,bottom]` |
 | `stepX`, `stepY` | 是 | 网格间距像素，均 `≥ 8`；过小会点数爆炸 |
-| `intervalMs` | 否 | 点与点间隔；默认按 100 理解 |
+| `intervalMs` | 否 | 点与点间隔 `1 ~ 60000`；默认按 100 理解 |
 | `duration` | 否 | 按下时长；必须小于间隔 |
 
 ## clickAreaRandom
@@ -50,11 +50,11 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `points` | 是 | ≥2 个 `{x,y,durationMs?}` |
+| `points` | 是 | ≥2 个 `{x,y,durationMs?}`；各点 `durationMs` 之和 ≤ 60000 |
 | `duration` | 否 | 总时长 |
 | `reverse` | 否 | 反向回放 |
 
-用 `tool.py gesture --points "x,y;x,y"` 生成点列。
+第一个点的 `durationMs` 导入后会被置 `0`，时长从第二个点开始累计。用 `tool.py gesture --points "x,y;x,y"` 生成点列。
 
 ## gestureMulti
 
@@ -65,6 +65,6 @@
 | `click` | `x,y` + 可选 `duration` `delayMs` |
 | `swipe` | `startX,startY,endX,endY` + 可选 `duration` `delayMs` |
 | `gesture` | `points` + 可选 `duration` `delayMs` |
-| `clickContinue` | `x,y,clickCount` + 可选 `intervalMs` `delayMs` |
+| `clickContinue` | `x,y,clickCount` + 可选 `intervalMs` `duration` `delayMs` |
 
 `delayMs` 控制该手指起步时机。双指缩放：两根 `swipe` 同时从中心向外或向内。

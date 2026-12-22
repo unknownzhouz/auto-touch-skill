@@ -14,9 +14,12 @@
 10. 未知字段会被 validate 拒绝（例如 `similarity`、`imgPath`、`axisX`）。
 11. `validate` 出现 error 禁止交付 zip。按报错的 `hint` / `doc` 修。
 12. 多设备时必须指定 serial，且 `--serial` 放在子命令前。
-13. `clickNode` 不能只写文字；字段必须来自 dump。缺 `.capture/nodes.json` 或字段对不上 dump 都是 error。
+13. `clickNode` 不能只写文字；`extract.mode=node` 必须有稳定 `nodeId`。字段必须来自 dump。缺 `.capture/nodes.json` 或字段对不上 dump 都是 error。
 14. dump 为空不要硬写节点动作。
-15. v2 动作 / `when` / 变量 / 文本组必须 `"protocolVersion":"1.1"`。
+15. `protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。
 16. `inputText` 的 `text` 与 `textGroup` 只能二选一。
 17. `when` 只用 `all` / `any`。
 18. 写入前先读 [constraints.md](constraints.md)。
+19. 模板必须是真实 PNG；假 png、超过 8MB 或边长超过 4096 会被拒绝。
+20. `taskName` 不要写路径分隔符。
+21. 找图类动作如果写了 `duration`，必须小于 100。

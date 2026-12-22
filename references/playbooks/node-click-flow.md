@@ -12,8 +12,8 @@
 
 1. `devices`，打开目标页，`current-app` 核对包名。
 2. `dump-ui --query "登录" -o ./task_bundle/.capture/nodes.json`  
-   `-o` 会落盘完整树；`--query` / `--clickable` 只缩小阅读用的匹配结果。
-3. 从结果里选**一个**节点。优先直接粘贴该节点的 `clickNodeDraft`，再补 `id` / `name` / 流字段。没有 draft 时原样抄：
+   `-o` 会落盘完整树给 `validate`。对话里只使用 stdout 的匹配节点，不要 Read 整份 `nodes.json`。
+3. 从 stdout 匹配结果里选**一个**节点。优先直接粘贴该节点的 `clickNodeDraft`，再补 `id` / `name` / 流字段。没有 draft 时原样抄：
    - `packageName`、`nodeClass`、`nodeDepth`（dump 的 `depth`，根为 1）
    - `nodeId`（非空且不像动态哈希时优先）
    - `nodeText` / `nodeDesc`

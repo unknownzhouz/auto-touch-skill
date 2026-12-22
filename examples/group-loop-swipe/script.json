@@ -1,9 +1,12 @@
 {
-  "protocolVersion": "1.0",
+  "protocolVersion": "1.1",
   "taskName": "示例-分组循环滑动",
   "description": "打开设置后，将滑动放进分组并循环",
   "launchType": "immediate",
-  "resolution": { "width": 1080, "height": 2400 },
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
   "dpi": 480,
   "items": [
     {
@@ -13,14 +16,20 @@
       "name": "打开设置",
       "packageName": "com.android.settings",
       "delayMs": 1500,
-      "onSuccess": { "type": "next" },
-      "onFail": { "type": "stop" }
+      "onSuccess": {
+        "type": "next"
+      },
+      "onFail": {
+        "type": "stop"
+      }
     },
     {
       "itemType": "group",
       "id": "grp_browse",
       "name": "分组1",
-      "loop": { "count": 3 },
+      "loop": {
+        "count": 3
+      },
       "actions": [
         {
           "id": "act_swipe",
@@ -41,8 +50,12 @@
       "actionType": "key",
       "name": "回桌面",
       "keyCode": "home",
-      "onSuccess": { "type": "next" },
-      "onFail": { "type": "stop" }
+      "onSuccess": {
+        "type": "next"
+      },
+      "onFail": {
+        "type": "stop"
+      }
     }
   ]
 }

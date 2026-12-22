@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AutoTouch Skill tooling: devices / info / init / packages / capture / crop / dump-ui / patch / validate / pack."""
+"""AutoTouch Skill tooling: doctor / devices / info / init / packages / capture / crop / dump-ui / patch / validate / pack."""
 
 from __future__ import annotations
 
@@ -16,15 +16,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SKILL_VERSION = "1.3.1"
+SKILL_VERSION = "1.6.0"
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 from schema_check import load_schema, validate_schema  # noqa: E402
 PROTOCOL_VERSION = "1.1"
-SUPPORTED_PROTOCOLS = frozenset({"1.0", "1.1"})
-V1_ACTION_TYPES = frozenset(
+SUPPORTED_PROTOCOLS = frozenset({PROTOCOL_VERSION})
+OPEN_ACTION_TYPES = frozenset(
     {
         "empty",
         "click",
@@ -36,10 +36,6 @@ V1_ACTION_TYPES = frozenset(
         "key",
         "toast",
         "clickImage",
-    }
-)
-V2_ACTION_TYPES = frozenset(
-    {
         "clickContinue",
         "clickArea",
         "clickAreaRandom",
@@ -58,7 +54,6 @@ V2_ACTION_TYPES = frozenset(
         "script",
     }
 )
-OPEN_ACTION_TYPES = V1_ACTION_TYPES | V2_ACTION_TYPES
 NODE_DEPTH_RE = re.compile(r"^[1-9]\d*(?:-[1-9]\d*)?$")
 KEY_CODES = frozenset(
     {
@@ -69,7 +64,6 @@ KEY_CODES = frozenset(
         "notifications",
         "quickSettings",
         "powerDialog",
-        "powerLong",
         "lock",
     }
 )
@@ -100,6 +94,18 @@ MAX_WHEN_ITEMS = 8
 MAX_AREA_POINTS = 2_000
 MIN_AREA_STEP = 8
 DEFAULT_CLICK_INTERVAL_MS = 100
+MAX_CLICK_INTERVAL_MS = 60_000
+MAX_JSON_BYTES = 2_000_000
+MAX_IMAGE_BYTES = 8_000_000
+MAX_IMAGE_EDGE = 4096
+MAX_TEXT_FILE_BYTES = 1_000_000
+MAX_TEXT_LINES = 5_000
+MAX_SCRIPT_CHARS = 20_000
+MAX_RESOLUTION = 20_000
+MAX_ZIP_ENTRIES = 256
+MAX_ZIP_UNCOMPRESSED = 64 * 1024 * 1024
+WARN_IMAGE_BYTES = 2_000_000
+DEFAULT_RETRY_INTERVAL_MS = 100
 FLOW_TYPES = frozenset({"next", "stop", "pause", "goto"})
 COMMON_KEYS = frozenset(
     {"itemType", "id", "name", "delayMs", "loop", "onSuccess", "onFail", "enabled", "when"}
@@ -134,7 +140,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "volume": frozenset({"mode", "percent"}),
     "vibrate": frozenset({"durationMs", "count", "intervalMs"}),
     "variable": frozenset({"varId", "op", "value", "judge"}),
-    "extract": frozenset({"mode", "text", "searchRegion", "saveTo"}) | NODE_KEYS,
+    "extract": frozenset({"mode", "text", "searchRegion", "saveTo", "packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex"}),
     "http": frozenset({"method", "url", "headers", "params", "body", "contentType", "saveTo", "timeoutMs"}),
     "script": frozenset({"code", "scriptPath", "timeoutMs"}),
 }
@@ -186,7 +192,7 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("duration must be < intervalMs", "CLICK_INTERVAL", "把 duration 改到小于 intervalMs；省略间隔时按 100ms 比较。", "references/constraints.md"),
     ("requires stepX", "AREA_STEP", "clickArea 必须写 stepX/stepY，且都 >= 8。", "references/constraints.md"),
     ("not open", "CLOSED_ACTION", "改用开放枚举中的 actionType，closed 名单见 closed-actions.md。", "references/closed-actions.md"),
-    ("require protocolVersion", "PROTOCOL_11", "把 manifest 与 script 的 protocolVersion 都改成 1.1。", "references/ir-schema.md"),
+    ('protocolVersion must be "1.1"', "PROTOCOL_11", "把 manifest 与 script 的 protocolVersion 都改成 1.1。", "references/ir-schema.md"),
     ("out of resolution", "COORD_BOUNDS", "坐标必须是采集分辨率像素，且 0 <= x < width、0 <= y < height。", "references/constraints.md"),
     ("unknown fields", "UNKNOWN_FIELD", "删掉幻觉字段，只保留 catalog 登记名。", "references/action-catalog.md"),
     ("missing image file", "MISSING_IMAGE", "用 crop 把模板写到 images/，并让 imagePath 指向该文件。", "references/playbooks/crop-click-image.md"),
@@ -194,11 +200,24 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("dangling", "DANGLING_REF", "修正 goto target，或先声明 variables / textGroups。", "references/ir-schema.md"),
     ("must be object e.g.", "FLOW_OBJECT", "onSuccess/onFail 必须是 {type, target?} 对象。", "references/ir-schema.md"),
     ("must match manifest.resolution", "RESOLUTION_MISMATCH", "让 script.resolution 与 manifest.resolution 保持一致。", "references/ir-schema.md"),
-    ("schema:", "SCHEMA", "按 schemas/ir.schema.json 或 manifest.schema.json 改字段类型、必填项和枚举。", "schemas/ir.schema.json"),
-    (".capture/nodes.json missing", "DUMP_REQUIRED", "先 dump-ui -o ./task_bundle/.capture/nodes.json，再从 dump 抄节点字段。", "references/playbooks/node-click-flow.md"),
-    ("not found in .capture/nodes.json", "DUMP_MISMATCH", "重新 dump-ui，并从当前 nodes.json 粘贴 clickNodeDraft。", "references/playbooks/node-click-flow.md"),
+    ("schema:", "SCHEMA", "按 ir-schema.md 与对应动作分册改字段类型、必填项和枚举，不要打开 schema JSON。", "references/ir-schema.md"),
+    (".capture/nodes.json missing", "DUMP_REQUIRED", "先 dump-ui --query <目标> -o ./task_bundle/.capture/nodes.json，再从 stdout 匹配节点抄字段。", "references/playbooks/node-click-flow.md"),
+    ("not found in .capture/nodes.json", "DUMP_MISMATCH", "重新 dump-ui --query，并从 stdout 匹配节点粘贴 clickNodeDraft。", "references/playbooks/node-click-flow.md"),
     ("nodes.json is unreadable", "DUMP_UNREADABLE", "重新 dump-ui 覆盖 .capture/nodes.json。", "references/tool.md"),
     ("nodes.json has no nodes", "DUMP_EMPTY", "dump 为空时改用 clickImage 或 clickText。", "references/playbooks/choose-locator.md"),
+    ("must match script.protocolVersion", "PROTOCOL_MISMATCH", "让 manifest.protocolVersion 与 script.protocolVersion 保持一致。", "references/ir-schema.md"),
+    ("not a valid png", "BAD_PNG", "模板必须是真实 PNG，重新 crop 到 images/。", "references/playbooks/crop-click-image.md"),
+    ("image edge exceeds", "IMAGE_EDGE", "模板边长不能超过 4096，重新裁小图。", "references/constraints.md"),
+    ("image exceeds", "IMAGE_SIZE", "模板不能超过 8MB，重新裁小图。", "references/constraints.md"),
+    ("intervalMs must be <=", "CLICK_INTERVAL_MAX", "连点或区域点击的 intervalMs 不能超过 60000。", "references/constraints.md"),
+    ("gesture total duration", "GESTURE_TOTAL", "手势各点 durationMs 之和不能超过 60000。", "references/constraints.md"),
+    ("taskName must not contain slash", "TASK_NAME", "任务名不要包含 / 或 \\。", "references/ir-schema.md"),
+    ("script file exceeds", "SCRIPT_FILE", "脚本文件不能超过 20000 字。", "references/05-data-file.md"),
+    ("extract mode=node requires nodeId", "EXTRACT_NODE_ID", "extract.mode=node 只能按 nodeId 提取，从 dump 抄稳定 resource-id。", "references/05-data-file.md"),
+    ("must be integer >= 1 for scrollRow", "SCROLL_DEPTH", "scrollRow.nodeDepth 必须是 dump 的整数 depth，不能写范围。", "references/playbooks/scroll-list.md"),
+    ("must be integer >= 0 for scrollRow", "SCROLL_INDEX", "scrollRow.nodeIndex 省略或写 0 表示第一个，不能写 -1。", "references/02-vision-actions.md"),
+    ("only works on number variables", "VAR_TYPE", "四则运算只用于 number 变量；文本变量只用 set / judge eq|ne。", "references/05-data-file.md"),
+    ("GET cannot have body", "HTTP_GET_BODY", "GET 不要写 body；查询参数放 params。", "references/05-data-file.md"),
 )
 
 
@@ -378,7 +397,7 @@ def _check_match_index(value: Any, label: str, issues: list[dict[str, str]]) -> 
         issues.append(_err(f"{label} must be integer"))
         return
     if value < -1:
-        issues.append(_err(f"{label} must be -1 (last), 0 (all), or >= 1"))
+        issues.append(_err(f"{label} must be -1 (last), 0 or 1 (first), or >= 2"))
 
 
 def _check_package_name(value: Any, label: str, issues: list[dict[str, str]]) -> None:
@@ -461,12 +480,19 @@ def _check_retry(node: dict[str, Any], nid: str, issues: list[dict[str, str]]) -
         issues.append(_err(f"{nid}.checkCount must be integer >= 1"))
     elif "checkCount" in node and node["checkCount"] > MAX_CHECK_COUNT:
         issues.append(_err(f"{nid}.checkCount must be <= {MAX_CHECK_COUNT}"))
-    if "checkIntervalMs" in node and (not _is_number(node["checkIntervalMs"]) or node["checkIntervalMs"] < 0):
-        issues.append(_err(f"{nid}.checkIntervalMs must be number >= 0"))
+    if "checkIntervalMs" in node and (not _is_number(node["checkIntervalMs"]) or node["checkIntervalMs"] < 1):
+        issues.append(_err(f"{nid}.checkIntervalMs must be number >= 1"))
     elif "checkIntervalMs" in node and node["checkIntervalMs"] > MAX_CHECK_INTERVAL_MS:
         issues.append(_err(f"{nid}.checkIntervalMs must be <= {MAX_CHECK_INTERVAL_MS}"))
     if "duration" in node:
-        _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
+        _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, min_ms=1, max_ms=MAX_GESTURE_MS)
+        _check_press_lt_interval(
+            node.get("duration"),
+            None,
+            nid,
+            issues,
+            default_interval=DEFAULT_RETRY_INTERVAL_MS,
+        )
 
 
 def _require_str(node: dict[str, Any], key: str, nid: str, issues: list[dict[str, str]]) -> str | None:
@@ -586,6 +612,8 @@ def _check_when(
                     "textMatch",
                     "nodeDesc",
                     "nodeDepth",
+                    "nodeIndex",
+                    "searchRegion",
                     "invert",
                 }
             )
@@ -598,6 +626,8 @@ def _check_when(
                 issues.append(_err(f"{label}: node condition requires nodeDepth from dump (root=1)"))
             if item.get("nodeText") and item.get("nodeDesc"):
                 issues.append(_warn(f"{label}: nodeText and nodeDesc are exclusive; nodeText wins"))
+            if "searchRegion" in item:
+                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
         else:
             issues.append(_err(f"{label}.type must be image|text|color|node"))
         if "invert" in item and not isinstance(item.get("invert"), bool):
@@ -634,6 +664,94 @@ def click_node_draft(node: dict[str, Any]) -> dict[str, Any] | None:
     elif node_desc:
         draft["nodeDesc"] = node_desc
     return draft
+
+
+def _check_gesture_points(
+    points: list[Any],
+    width: int,
+    height: int,
+    label: str,
+    issues: list[dict[str, str]],
+) -> None:
+    total = 0.0
+    for idx, point in enumerate(points):
+        point_label = f"{label}.points[{idx}]"
+        if not isinstance(point, dict):
+            issues.append(_err(f"{point_label} must be object"))
+            continue
+        extra = sorted(set(point) - {"x", "y", "durationMs"})
+        if extra:
+            issues.append(_err(f"{point_label} unknown fields {extra}"))
+        _xy_in_screen(point.get("x"), point.get("y"), width, height, point_label, issues)
+        if "durationMs" in point:
+            duration = point.get("durationMs")
+            if not _is_number(duration) or duration < 0:
+                issues.append(_err(f"{point_label}.durationMs must be number >= 0"))
+            elif duration > MAX_GESTURE_MS:
+                issues.append(_err(f"{point_label}.durationMs must be <= {MAX_GESTURE_MS}"))
+            else:
+                total += float(duration)
+    if total > MAX_GESTURE_MS:
+        issues.append(_err(f"{label}: gesture total duration {total:g} exceeds {MAX_GESTURE_MS}"))
+
+
+def _check_template_image(
+    path: Path,
+    rel: str,
+    issues: list[dict[str, str]],
+    screen_w: int | None = None,
+    screen_h: int | None = None,
+) -> None:
+    size = path.stat().st_size
+    if size > MAX_IMAGE_BYTES:
+        issues.append(_err(f"image exceeds {MAX_IMAGE_BYTES} bytes: {rel}"))
+        return
+    dims = png_size(path)
+    if dims is None:
+        issues.append(_err(f"not a valid png: {rel}"))
+        return
+    if dims[0] > MAX_IMAGE_EDGE or dims[1] > MAX_IMAGE_EDGE:
+        issues.append(_err(f"image edge exceeds {MAX_IMAGE_EDGE}: {rel} is {dims[0]}x{dims[1]}"))
+    elif size > WARN_IMAGE_BYTES:
+        issues.append(_warn(f"template larger than 2MB: {rel}"))
+    if screen_w and screen_h and dims[0] >= screen_w and dims[1] >= screen_h:
+        issues.append(_warn(f"template is close to full screen: {rel}"))
+
+
+def _check_text_file(path: Path, rel: str, issues: list[dict[str, str]], script_file: bool = False) -> None:
+    size = path.stat().st_size
+    if size > MAX_TEXT_FILE_BYTES:
+        issues.append(_err(f"{rel} exceeds {MAX_TEXT_FILE_BYTES} bytes"))
+        return
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        issues.append(_err(f"{rel} must be UTF-8 text"))
+        return
+    lines = text.splitlines()
+    if len(lines) > MAX_TEXT_LINES:
+        issues.append(_err(f"{rel} exceeds {MAX_TEXT_LINES} lines"))
+    if script_file and len(text) > MAX_SCRIPT_CHARS:
+        issues.append(_err(f"script file exceeds {MAX_SCRIPT_CHARS} characters: {rel}"))
+
+
+def _check_pack_limits(bundle: Path, issues: list[dict[str, str]]) -> None:
+    skip_names = {".DS_Store", ".gitkeep"}
+    allowed_roots = {"manifest.json", "script.json", "images", "files"}
+    entries = 0
+    total = 0
+    for path in bundle.rglob("*"):
+        if not path.is_file() or path.name in skip_names:
+            continue
+        rel = path.relative_to(bundle)
+        if rel.parts[0] not in allowed_roots:
+            continue
+        entries += 1
+        total += path.stat().st_size
+    if entries > MAX_ZIP_ENTRIES:
+        issues.append(_err(f"pack entries {entries} exceed {MAX_ZIP_ENTRIES}"))
+    if total > MAX_ZIP_UNCOMPRESSED:
+        issues.append(_err(f"pack size {total} exceeds {MAX_ZIP_UNCOMPRESSED} bytes"))
 
 
 def png_size(path: Path) -> tuple[int, int] | None:
@@ -682,6 +800,15 @@ def parse_ui_dump(xml_text: str) -> list[dict[str, Any]]:
                 **({"nodeId": item["nodeId"]} if item["nodeId"] else {}),
                 "scrollType": "row",
                 "direction": "down",
+            }
+        if item["nodeId"] and item["packageName"] and item["nodeClass"]:
+            item["extractNodeDraft"] = {
+                "actionType": "extract",
+                "mode": "node",
+                "packageName": item["packageName"],
+                "nodeClass": item["nodeClass"],
+                "nodeId": item["nodeId"],
+                "nodeDepth": depth,
             }
         if item["nodeClass"] or item["nodeText"] or item["nodeId"] or item["nodeDesc"]:
             nodes.append(item)
@@ -808,28 +935,47 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     if extra_script:
         issues.append(_err(f"script unknown fields {extra_script}"))
 
-    if manifest.get("protocolVersion") not in (None, *SUPPORTED_PROTOCOLS):
-        issues.append(_err('manifest.protocolVersion must be "1.0" or "1.1"'))
-    if script.get("protocolVersion") not in SUPPORTED_PROTOCOLS:
-        issues.append(_err('script.protocolVersion must be "1.0" or "1.1"'))
-    if not script.get("taskName"):
+    if manifest_path.is_file() and manifest.get("protocolVersion") != PROTOCOL_VERSION:
+        issues.append(_err('manifest.protocolVersion must be "1.1"'))
+    if script.get("protocolVersion") != PROTOCOL_VERSION:
+        issues.append(_err('script.protocolVersion must be "1.1"'))
+    man_protocol = manifest.get("protocolVersion")
+    script_protocol = script.get("protocolVersion")
+    if man_protocol == PROTOCOL_VERSION and script_protocol == PROTOCOL_VERSION and man_protocol != script_protocol:
+        issues.append(_err("manifest.protocolVersion must match script.protocolVersion"))
+    for json_name in ("manifest.json", "script.json"):
+        json_path = bundle / json_name
+        if json_path.is_file() and json_path.stat().st_size > MAX_JSON_BYTES:
+            issues.append(_err(f"{json_name} exceeds {MAX_JSON_BYTES} bytes"))
+    task_name = script.get("taskName")
+    if not task_name:
         issues.append(_err("script.taskName required"))
+    elif isinstance(task_name, str) and ("/" in task_name or "\\" in task_name):
+        issues.append(_err("script.taskName must not contain slash"))
     launch = script.get("launchType")
     if launch is not None and launch not in ("immediate", "homeFirst"):
         issues.append(_err("script.launchType must be immediate|homeFirst"))
 
-    res = script.get("resolution") or manifest.get("resolution")
-    if not isinstance(res, dict) or not isinstance(res.get("width"), int) or not isinstance(res.get("height"), int):
-        issues.append(_err("resolution.width/height required as integers in manifest or script"))
-        return issues
-    width, height = res["width"], res["height"]
-    if width < 1 or height < 1:
-        issues.append(_err("resolution width/height must be >= 1"))
     script_res = script.get("resolution")
     man_res = manifest.get("resolution")
-    if isinstance(script_res, dict) and isinstance(man_res, dict):
-        if script_res.get("width") != man_res.get("width") or script_res.get("height") != man_res.get("height"):
-            issues.append(_err("script.resolution must match manifest.resolution"))
+    if not isinstance(man_res, dict) or not isinstance(man_res.get("width"), int) or not isinstance(man_res.get("height"), int):
+        issues.append(_err("manifest.resolution.width/height required as integers"))
+    if not isinstance(script_res, dict) or not isinstance(script_res.get("width"), int) or not isinstance(script_res.get("height"), int):
+        issues.append(_err("script.resolution.width/height required as integers"))
+        return issues
+    width, height = script_res["width"], script_res["height"]
+    if width < 1 or height < 1:
+        issues.append(_err("resolution width/height must be >= 1"))
+    if width > MAX_RESOLUTION or height > MAX_RESOLUTION:
+        issues.append(_err(f"resolution width/height must be <= {MAX_RESOLUTION}"))
+    if isinstance(man_res, dict) and (
+        man_res.get("width") != script_res.get("width") or man_res.get("height") != script_res.get("height")
+    ):
+        issues.append(_err("script.resolution must match manifest.resolution"))
+    man_dpi = manifest.get("dpi")
+    script_dpi = script.get("dpi")
+    if man_dpi is not None and script_dpi is not None and man_dpi != script_dpi:
+        issues.append(_err("script.dpi must match manifest.dpi"))
 
     raw = json.dumps(script, ensure_ascii=False)
     for marker in FORBIDDEN_MARKERS:
@@ -843,7 +989,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     if len(items) > MAX_ITEMS:
         issues.append(_err(f"script.items must have <= {MAX_ITEMS} top-level nodes"))
 
-    declared_vars: set[str] = set()
+    declared_vars: dict[str, str] = {}
     variables = script.get("variables")
     if variables is not None:
         if not isinstance(variables, list):
@@ -862,9 +1008,14 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     continue
                 if vid in declared_vars:
                     issues.append(_err(f"duplicate variable id: {vid}"))
-                declared_vars.add(vid)
                 if var.get("type") not in ("text", "number"):
                     issues.append(_err(f"{vid}.type must be text|number"))
+                else:
+                    declared_vars[vid] = str(var.get("type"))
+                if var.get("type") == "number" and "value" in var and not _is_number(var.get("value")):
+                    issues.append(_err(f"{vid}.value must be a JSON number when type=number"))
+                elif var.get("type") == "text" and "value" in var and not isinstance(var.get("value"), str):
+                    issues.append(_err(f"{vid}.value must be string when type=text"))
 
     declared_groups: set[str] = set()
     referenced_files: set[str] = set()
@@ -895,21 +1046,12 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     if not (bundle / file_path).is_file():
                         issues.append(_err(f"missing file: {file_path}"))
 
-    protocol = script.get("protocolVersion")
-    uses_v2 = bool(script.get("variables") or script.get("textGroups"))
-    for node, _in_group in collect_nodes(items):
-        if node.get("actionType") in V2_ACTION_TYPES:
-            uses_v2 = True
-        if "when" in node:
-            uses_v2 = True
-        if node.get("actionType") == "inputText" and node.get("textGroup"):
-            uses_v2 = True
-    if protocol == "1.0" and uses_v2:
-        issues.append(_err('v2 actions/when/variables/textGroups require protocolVersion "1.1"'))
-
     nodes = collect_nodes(items)
+    if len(nodes) > MAX_ITEMS:
+        issues.append(_err(f"script node count must be <= {MAX_ITEMS}"))
     ids: set[str] = set()
     referenced_images: set[str] = set()
+    script_files: set[str] = set()
 
     for node, in_group in nodes:
         nid = node.get("id")
@@ -979,7 +1121,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if node.get("actionType"):
                 issues.append(_err(f"{nid}: group must not have actionType"))
             if in_group:
-                issues.append(_err("v1: nested group not allowed"))
+                issues.append(_err("nested group not allowed"))
             for child in node.get("actions") or []:
                 if not isinstance(child, dict):
                     issues.append(_err(f"{nid}: group child must be object"))
@@ -989,10 +1131,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             check_flow(node, "onFail")
             return
 
-        if not in_group and node.get("itemType") not in (None, "action"):
-            issues.append(_err(f"{nid}: bad itemType"))
+        if not in_group and node.get("itemType") != "action":
+            issues.append(_err(f"{nid}: top-level action must set itemType=action"))
         if in_group and node.get("itemType") == "group":
-            issues.append(_err("v1: nested group not allowed"))
+            issues.append(_err("nested group not allowed"))
         action_type = node.get("actionType")
         if action_type not in OPEN_ACTION_TYPES:
             issues.append(_err(f"{nid}: actionType not open: {action_type}"))
@@ -1037,16 +1179,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             elif len(points) > MAX_POINTS:
                 issues.append(_err(f"{nid}: gesture points must be <= {MAX_POINTS}"))
             else:
-                for idx, point in enumerate(points):
-                    if not isinstance(point, dict):
-                        issues.append(_err(f"{nid}.points[{idx}] must be object"))
-                        continue
-                    extra = sorted(set(point) - {"x", "y", "durationMs"})
-                    if extra:
-                        issues.append(_err(f"{nid}.points[{idx}] unknown fields {extra}"))
-                    _xy_in_screen(point.get("x"), point.get("y"), width, height, f"{nid}.points[{idx}]", issues)
-                    if "durationMs" in point and (not _is_number(point["durationMs"]) or point["durationMs"] < 0):
-                        issues.append(_err(f"{nid}.points[{idx}].durationMs must be number >= 0"))
+                _check_gesture_points(points, width, height, nid, issues)
+                first = points[0] if isinstance(points[0], dict) else {}
+                if _is_number(first.get("durationMs")) and first.get("durationMs"):
+                    issues.append(_warn(f"{nid}: first gesture point durationMs is ignored; timing starts from the second point"))
             if "duration" in node and (not _is_number(node["duration"]) or node["duration"] < 1):
                 issues.append(_err(f"{nid}.duration must be number >= 1"))
             elif "duration" in node and node["duration"] > MAX_GESTURE_MS:
@@ -1108,6 +1244,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.clickCount must be <= {MAX_CLICK_COUNT}"))
             if "intervalMs" in node and (not _is_number(node["intervalMs"]) or node["intervalMs"] < 1):
                 issues.append(_err(f"{nid}.intervalMs must be number >= 1"))
+            elif "intervalMs" in node and node["intervalMs"] > MAX_CLICK_INTERVAL_MS:
+                issues.append(_err(f"{nid}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
             if "duration" in node:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
             _check_press_lt_interval(node.get("duration"), node.get("intervalMs"), nid, issues)
@@ -1138,6 +1276,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.clickCount must be <= {MAX_CLICK_COUNT}"))
             if "intervalMs" in node and (not _is_number(node["intervalMs"]) or node["intervalMs"] < 1):
                 issues.append(_err(f"{nid}.intervalMs must be number >= 1"))
+            elif "intervalMs" in node and node["intervalMs"] > MAX_CLICK_INTERVAL_MS:
+                issues.append(_err(f"{nid}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
             if "duration" in node:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
             _check_press_lt_interval(node.get("duration"), node.get("intervalMs"), nid, issues)
@@ -1181,11 +1321,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         elif len(points) > MAX_POINTS:
                             issues.append(_err(f"{label}: gesture points must be <= {MAX_POINTS}"))
                         else:
-                            for pidx, point in enumerate(points):
-                                if not isinstance(point, dict):
-                                    issues.append(_err(f"{label}.points[{pidx}] must be object"))
-                                    continue
-                                _xy_in_screen(point.get("x"), point.get("y"), width, height, f"{label}.points[{pidx}]", issues)
+                            _check_gesture_points(points, width, height, label, issues)
                     elif ftype == "clickContinue":
                         extra = sorted(set(finger) - {"type", "x", "y", "clickCount", "intervalMs", "duration", "delayMs"})
                         if extra:
@@ -1195,6 +1331,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                             issues.append(_err(f"{label}.clickCount must be integer >= 1"))
                         elif finger.get("clickCount") > MAX_CLICK_COUNT:
                             issues.append(_err(f"{label}.clickCount must be <= {MAX_CLICK_COUNT}"))
+                        if "intervalMs" in finger and (not _is_number(finger["intervalMs"]) or finger["intervalMs"] < 1):
+                            issues.append(_err(f"{label}.intervalMs must be number >= 1"))
+                        elif "intervalMs" in finger and finger["intervalMs"] > MAX_CLICK_INTERVAL_MS:
+                            issues.append(_err(f"{label}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
                         _check_press_lt_interval(finger.get("duration"), finger.get("intervalMs"), label, issues)
                     else:
                         issues.append(_err(f"{label}.type must be click|swipe|gesture|clickContinue"))
@@ -1241,9 +1381,14 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
             _check_retry(node, nid, issues)
         elif action_type == "scrollRow":
-            _check_node_fields(node, nid, issues, True)
+            _check_package_name(node.get("packageName"), nid, issues)
+            _require_str(node, "nodeClass", nid, issues)
             if "nodeDepth" not in node:
                 issues.append(_err(f"{nid}: scrollRow requires nodeDepth copied from dump (root=1); app default depth 1 only hits the root"))
+            elif not isinstance(node.get("nodeDepth"), int) or isinstance(node.get("nodeDepth"), bool) or node.get("nodeDepth") < 1:
+                issues.append(_err(f"{nid}.nodeDepth must be integer >= 1 for scrollRow"))
+            if "nodeIndex" in node and (not isinstance(node.get("nodeIndex"), int) or isinstance(node.get("nodeIndex"), bool) or node["nodeIndex"] < 0):
+                issues.append(_err(f"{nid}.nodeIndex must be integer >= 0 for scrollRow; 0 means the first match"))
             if node.get("scrollType") not in (None, "row", "page"):
                 issues.append(_err(f"{nid}.scrollType must be row|page"))
             if node.get("direction") not in (None, "up", "down", "left", "right"):
@@ -1274,18 +1419,32 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.intervalMs must be 1~60000"))
         elif action_type == "variable":
             var_id = node.get("varId")
-            if not isinstance(var_id, str) or var_id not in declared_vars:
+            var_type = declared_vars.get(var_id) if isinstance(var_id, str) else None
+            if not isinstance(var_id, str) or var_type is None:
                 issues.append(_err(f"{nid}.varId dangling: {var_id!r}"))
             if node.get("op") not in ("set", "add", "sub", "mul", "div", "judge"):
                 issues.append(_err(f"{nid}.op must be set|add|sub|mul|div|judge"))
             if "value" not in node:
                 issues.append(_err(f"{nid}: variable requires value"))
-            if node.get("op") in ("add", "sub", "mul", "div") and not _is_number(node.get("value")):
-                issues.append(_err(f"{nid}: {node.get('op')} requires numeric value"))
+            if node.get("op") in ("add", "sub", "mul", "div"):
+                if var_type == "text":
+                    issues.append(_err(f"{nid}: {node.get('op')} only works on number variables"))
+                if not _is_number(node.get("value")):
+                    issues.append(_err(f"{nid}: {node.get('op')} requires numeric value"))
             if node.get("op") == "div" and _is_number(node.get("value")) and float(node.get("value")) == 0:
                 issues.append(_err(f"{nid}: division by zero"))
-            if node.get("op") == "judge" and node.get("judge") not in ("eq", "ne", "gt", "gte", "lt", "lte"):
-                issues.append(_err(f"{nid}.judge must be eq|ne|gt|gte|lt|lte"))
+            if node.get("op") == "set" and var_type == "number" and "value" in node and not _is_number(node.get("value")):
+                issues.append(_err(f"{nid}: set on number variable requires numeric value"))
+            if node.get("op") == "set" and var_type == "text" and "value" in node and not isinstance(node.get("value"), str):
+                issues.append(_err(f"{nid}: set on text variable requires string value"))
+            if node.get("op") == "judge":
+                judge = node.get("judge")
+                if var_type == "number" and judge not in ("eq", "ne", "gt", "gte", "lt", "lte"):
+                    issues.append(_err(f"{nid}.judge must be eq|ne|gt|gte|lt|lte"))
+                elif var_type == "text" and judge not in ("eq", "ne"):
+                    issues.append(_err(f"{nid}.judge must be eq|ne for text variables"))
+                elif var_type is None and judge not in ("eq", "ne", "gt", "gte", "lt", "lte"):
+                    issues.append(_err(f"{nid}.judge must be eq|ne|gt|gte|lt|lte"))
         elif action_type == "extract":
             mode = node.get("mode")
             if mode not in ("ocr", "node", "fixed"):
@@ -1298,15 +1457,34 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if mode == "ocr" and "searchRegion" in node:
                 _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
             if mode == "node":
-                _check_node_fields(node, nid, issues, True)
+                _check_package_name(node.get("packageName"), nid, issues)
+                _require_str(node, "nodeClass", nid, issues)
+                node_id = _require_str(node, "nodeId", nid, issues)
+                if node_id is None:
+                    issues.append(_err(f"{nid}: extract mode=node requires nodeId from dump; engine cannot match nodeText/nodeDesc"))
                 if "nodeDepth" not in node:
                     issues.append(_err(f"{nid}: extract mode=node requires nodeDepth from dump (root=1)"))
-                if not any(isinstance(node.get(k), str) and str(node.get(k)).strip() for k in ("nodeId", "nodeText", "nodeDesc")):
-                    issues.append(_err(f"{nid}: extract mode=node requires nodeId or nodeText or nodeDesc"))
+                elif "nodeDepth" in node:
+                    depth = node.get("nodeDepth")
+                    if isinstance(depth, int) and not isinstance(depth, bool):
+                        if depth < 1:
+                            issues.append(_err(f"{nid}.nodeDepth must be >= 1 (root is 1)"))
+                    elif isinstance(depth, str) and NODE_DEPTH_RE.match(depth.strip()):
+                        raw = depth.strip()
+                        if "-" in raw:
+                            start_s, end_s = raw.split("-", 1)
+                            if int(start_s) > int(end_s):
+                                issues.append(_err(f"{nid}.nodeDepth range start must be <= end"))
+                    else:
+                        issues.append(_err(f"{nid}.nodeDepth must be int >= 1 or range string like 10-15"))
+                if "nodeIndex" in node:
+                    _check_match_index(node.get("nodeIndex"), f"{nid}.nodeIndex", issues)
         elif action_type == "http":
             if node.get("method") not in ("get", "post"):
                 issues.append(_err(f"{nid}.method must be get|post"))
             _check_http_url(node.get("url"), nid, issues)
+            if node.get("method") == "get" and "body" in node:
+                issues.append(_err(f"{nid}: GET cannot have body"))
             if "saveTo" in node and node.get("saveTo") not in declared_vars:
                 issues.append(_err(f"{nid}.saveTo dangling: {node.get('saveTo')!r}"))
             if "contentType" in node and node.get("contentType") not in ("json", "form"):
@@ -1314,8 +1492,14 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if "timeoutMs" in node and (not _is_number(node["timeoutMs"]) or not (1 <= node["timeoutMs"] <= 60_000)):
                 issues.append(_err(f"{nid}.timeoutMs must be 1~60000"))
             for map_key in ("headers", "params"):
-                if map_key in node and not isinstance(node.get(map_key), dict):
-                    issues.append(_err(f"{nid}.{map_key} must be object"))
+                if map_key in node:
+                    mapping = node.get(map_key)
+                    if not isinstance(mapping, dict):
+                        issues.append(_err(f"{nid}.{map_key} must be object"))
+                    else:
+                        for key, value in mapping.items():
+                            if not isinstance(value, (str, int, float)):
+                                issues.append(_err(f"{nid}.{map_key}.{key} must be string|number|boolean"))
         elif action_type == "script":
             code = node.get("code")
             path = node.get("scriptPath")
@@ -1334,6 +1518,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     referenced_files.add(path)
                     if not (bundle / path).is_file():
                         issues.append(_err(f"missing file: {path}"))
+                    else:
+                        script_files.add(path)
 
         check_flow(node, "onSuccess")
         check_flow(node, "onFail")
@@ -1347,19 +1533,19 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         walk_action(item, False)
 
     images_dir = bundle / "images"
-    if images_dir.is_dir():
+    if images_dir.exists() and not images_dir.is_dir():
+        issues.append(_err("images must be a directory"))
+    elif images_dir.is_dir():
         for path in images_dir.rglob("*"):
             if not path.is_file() or path.name == ".gitkeep":
                 continue
             rel = path.relative_to(bundle).as_posix()
             if path.suffix.lower() != ".png":
-                issues.append(_err(f"v1 images must be .png: {rel}"))
-            elif rel not in referenced_images:
+                issues.append(_err(f"images must be .png: {rel}"))
+                continue
+            _check_template_image(path, rel, issues, width, height)
+            if rel not in referenced_images:
                 issues.append(_warn(f"unreferenced image: {rel}"))
-            else:
-                size = path.stat().st_size
-                if size > 2_000_000:
-                    issues.append(_warn(f"template larger than 2MB: {rel}"))
 
     files_dir = bundle / "files"
     if files_dir.exists() and not files_dir.is_dir():
@@ -1369,6 +1555,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if not path.is_file() or path.name == ".gitkeep":
                 continue
             rel = path.relative_to(bundle).as_posix()
+            _check_text_file(path, rel, issues, script_file=rel in script_files)
             if rel not in referenced_files:
                 issues.append(_warn(f"unreferenced file: {rel}"))
 
@@ -1378,6 +1565,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             continue
         if path.name not in allowed_roots:
             issues.append(_warn(f"extra bundle entry will not be packed: {path.name}"))
+    _check_pack_limits(bundle, issues)
 
     needs_dump = False
 
@@ -1484,6 +1672,89 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     return issues
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    skill_root = Path(__file__).resolve().parents[1]
+    python_ok = sys.version_info >= (3, 10)
+    pillow_ok = False
+    pillow_version = ""
+    try:
+        from PIL import Image as _PillowImage  # noqa: F401
+        import PIL
+
+        pillow_ok = True
+        pillow_version = getattr(PIL, "__version__", "")
+    except ImportError:
+        pillow_ok = False
+
+    adb_path = shutil.which("adb") or ""
+    devices: list[dict[str, str]] = []
+    adb_error = ""
+    if adb_path:
+        try:
+            proc = _adb(None, ["devices", "-l"])
+            if proc.returncode != 0:
+                adb_error = proc.stderr.strip() or "adb devices failed"
+            else:
+                devices = _parse_devices(proc.stdout)
+        except (FileNotFoundError, RuntimeError, OSError) as exc:
+            adb_error = str(exc)
+
+    ready_devices = [item for item in devices if item.get("state") == "device"]
+    cwd = Path.cwd()
+    payload: dict[str, Any] = {
+        "level": "ok" if python_ok else "error",
+        "skillVersion": SKILL_VERSION,
+        "skillRoot": str(skill_root),
+        "python": {
+            "ok": python_ok,
+            "version": sys.version.split()[0],
+            "executable": sys.executable,
+            "hint": "" if python_ok else "需要 Python 3.10+；若 python3 是 3.9，改用 python3.12",
+        },
+        "pillow": {
+            "ok": pillow_ok,
+            "version": pillow_version,
+            "hint": "" if pillow_ok else "crop / color 需要 Pillow：pip install -r requirements.txt",
+        },
+        "adb": {
+            "ok": bool(adb_path) and not adb_error,
+            "path": adb_path,
+            "error": adb_error,
+            "hint": "" if adb_path else "真机采集需要 adb；离线 init / validate / pack 可以没有 adb",
+        },
+        "devices": devices,
+        "deviceReady": bool(ready_devices),
+        "offlineReady": python_ok,
+        "captureReady": python_ok and bool(ready_devices),
+        "cwd": str(cwd),
+        "cwdWritable": os.access(cwd, os.W_OK),
+        "skillFiles": {
+            "skillMd": (skill_root / "SKILL.md").is_file(),
+            "tool": (skill_root / "scripts" / "tool.py").is_file(),
+            "references": (skill_root / "references").is_dir(),
+        },
+    }
+    hints: list[str] = []
+    if not python_ok:
+        hints.append(payload["python"]["hint"])
+    if not pillow_ok:
+        hints.append(payload["pillow"]["hint"])
+    if not adb_path:
+        hints.append(payload["adb"]["hint"])
+    elif not ready_devices:
+        hints.append("当前没有已授权设备；离线任务可继续，采集前先连接手机并授权 USB 调试")
+    if not payload["cwdWritable"]:
+        hints.append("当前工作区不可写，换到用户项目目录再生成 ./task_bundle/")
+    if hints:
+        payload["hints"] = hints
+    print(json.dumps(payload, ensure_ascii=False))
+    if not python_ok:
+        return 1
+    if args.need_device and not ready_devices:
+        return 1
+    return 0
+
+
 def cmd_devices(args: argparse.Namespace) -> int:
     try:
         proc = _adb(None, ["devices", "-l"])
@@ -1558,6 +1829,9 @@ def cmd_packages(args: argparse.Namespace) -> int:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
+    if isinstance(args.task_name, str) and ("/" in args.task_name or "\\" in args.task_name):
+        _print_issues([_err("script.taskName must not contain slash")])
+        return 1
     bundle = Path(args.bundle).resolve()
     bundle.mkdir(parents=True, exist_ok=True)
     (bundle / "images").mkdir(exist_ok=True)
@@ -1791,14 +2065,10 @@ def cmd_dump_ui(args: argparse.Namespace) -> int:
             continue
         filtered.append(node)
     shown = filtered[: args.limit]
-    payload = {
-        "level": "ok",
-        "count": len(shown),
-        "matchedCount": len(filtered),
-        "fullCount": len(nodes),
-        "note": "depth/nodeDepth root=1. Paste clickNodeDraft into script.json. If dump is empty, fall back to clickImage/clickText.",
-        "nodes": shown,
-    }
+    query_note = (
+        "depth/nodeDepth root=1. Paste clickNodeDraft from matched stdout nodes. "
+        "Do not read the full nodes.json into chat. If dump is empty, fall back to clickImage/clickText."
+    )
     if out:
         saved = {
             "level": "ok",
@@ -1807,27 +2077,50 @@ def cmd_dump_ui(args: argparse.Namespace) -> int:
             "fullCount": len(nodes),
             "query": args.query or "",
             "clickableOnly": bool(args.clickable),
-            "note": payload["note"] + " File keeps the full unfiltered tree for validate.",
+            "note": query_note + " File keeps the full unfiltered tree for validate.",
             "nodes": nodes,
         }
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        summary = {
+            "level": "ok",
+            "message": f"saved {out}",
+            "count": saved["count"],
+            "matchedCount": saved["matchedCount"],
+            "shownCount": len(shown) if keyword else 0,
+        }
+        if not keyword:
+            summary["hint"] = "saved full tree for validate; rerun with --query to print matching nodes"
+        print(json.dumps(summary, ensure_ascii=False))
+        if keyword and shown:
+            print(json.dumps({"level": "ok", "matched": shown}, ensure_ascii=False))
+    elif not keyword:
         print(
             json.dumps(
                 {
                     "level": "ok",
-                    "message": f"saved {out}",
-                    "count": saved["count"],
-                    "matchedCount": saved["matchedCount"],
+                    "count": 0,
+                    "matchedCount": len(filtered),
+                    "fullCount": len(nodes),
+                    "hint": "pass --query to print matching nodes; use -o to save the full tree for validate",
+                    "note": query_note,
                 },
                 ensure_ascii=False,
             )
         )
-        if shown:
-            print(json.dumps({"level": "ok", "matched": shown}, ensure_ascii=False))
     else:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-    if not filtered:
+        payload = {
+            "level": "ok",
+            "count": len(shown),
+            "matchedCount": len(filtered),
+            "fullCount": len(nodes),
+            "note": query_note,
+            "nodes": shown,
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+    if keyword and not filtered:
+        print(json.dumps(_warn("no matching nodes; page may not expose accessibility tree"), ensure_ascii=False))
+    elif not nodes:
         print(json.dumps(_warn("no matching nodes; page may not expose accessibility tree"), ensure_ascii=False))
     return 0
 
@@ -1865,7 +2158,7 @@ def cmd_patch(args: argparse.Namespace) -> int:
             payload = json.loads(args.merge_script)
             if not isinstance(payload, dict):
                 raise ValueError("--merge-script must be a JSON object")
-            allowed = {"taskName", "description", "launchType", "resolution", "dpi", "protocolVersion"}
+            allowed = {"taskName", "description", "launchType", "resolution", "dpi"}
             extra = sorted(set(payload) - allowed)
             if extra:
                 raise ValueError(f"--merge-script unknown fields {extra}")
@@ -1964,6 +2257,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--serial", default=os.environ.get("ADB_SERIAL"), help="adb serial")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
+    doctor = sub.add_parser("doctor", help="check Python / Pillow / adb / devices before a task")
+    doctor.add_argument("--need-device", action="store_true", help="fail if no authorized device is connected")
+    doctor.set_defaults(func=cmd_doctor)
+
     devices = sub.add_parser("devices", help="list adb devices with diagnostics")
     devices.set_defaults(func=cmd_devices)
 
@@ -2023,7 +2320,7 @@ def build_parser() -> argparse.ArgumentParser:
     dump_ui.add_argument("--xml-out", help="save pulled xml path")
     dump_ui.add_argument("--query", default="", help="filter by text/id/class/desc/package")
     dump_ui.add_argument("--clickable", action="store_true", help="only clickable nodes")
-    dump_ui.add_argument("--limit", type=int, default=80)
+    dump_ui.add_argument("--limit", type=int, default=12)
     dump_ui.set_defaults(func=cmd_dump_ui)
 
     patch = sub.add_parser("patch", help="incrementally edit script.json by node id")

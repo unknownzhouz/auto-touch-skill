@@ -47,6 +47,8 @@ class ValidateExamplesTest(unittest.TestCase):
             "data-vars",
             "area-continue",
             "http-extract",
+            "extract-node",
+            "device-ops",
         ):
             with self.subTest(name=name):
                 proc = run_tool("validate", str(EXAMPLES / name))
@@ -101,6 +103,8 @@ class ValidateExamplesTest(unittest.TestCase):
         self.assertTrue(node["clickable"])
         self.assertEqual(node["clickNodeDraft"]["nodeDepth"], 2)
         self.assertEqual(node["clickNodeDraft"]["nodeId"], "com.example.app:id/login")
+        self.assertEqual(node["extractNodeDraft"]["actionType"], "extract")
+        self.assertEqual(node["extractNodeDraft"]["nodeId"], "com.example.app:id/login")
 
     def test_parse_ui_dump_root_depth(self) -> None:
         tool = load_tool()
@@ -128,6 +132,15 @@ class ValidateNegativeTest(unittest.TestCase):
     def _write_script(self, data: dict) -> None:
         (self.bundle / "script.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def _use_protocol_11(self, data: dict) -> None:
+        data["protocolVersion"] = "1.1"
+        self._write_script(data)
+        manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
+        manifest["protocolVersion"] = "1.1"
+        (self.bundle / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
     def _assert_fail(self) -> str:
@@ -216,35 +229,35 @@ class ValidateNegativeTest(unittest.TestCase):
             "duration": 80,
         }
         self._write_script(data)
+        manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
+        manifest["protocolVersion"] = "1.1"
+        (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         self.assertIn("duration must be < intervalMs", self._assert_fail())
 
     def test_reject_click_area_missing_step(self) -> None:
         data = self._script()
-        data["protocolVersion"] = "1.1"
         data["items"][1] = {
             "itemType": "action",
             "id": "act_tap",
             "actionType": "clickArea",
             "region": [10, 10, 200, 200],
         }
-        self._write_script(data)
+        self._use_protocol_11(data)
         self.assertIn("requires stepX", self._assert_fail())
 
     def test_reject_vibrate_count_over_max(self) -> None:
         data = self._script()
-        data["protocolVersion"] = "1.1"
         data["items"][1] = {
             "itemType": "action",
             "id": "act_tap",
             "actionType": "vibrate",
             "count": 200,
         }
-        self._write_script(data)
+        self._use_protocol_11(data)
         self.assertIn("1~100", self._assert_fail())
 
     def test_reject_http_url_without_scheme(self) -> None:
         data = self._script()
-        data["protocolVersion"] = "1.1"
         data["items"][1] = {
             "itemType": "action",
             "id": "act_tap",
@@ -252,11 +265,26 @@ class ValidateNegativeTest(unittest.TestCase):
             "method": "get",
             "url": "example.com/api",
         }
-        self._write_script(data)
+        self._use_protocol_11(data)
         self.assertIn("http://", self._assert_fail())
 
-    def test_reject_v2_on_protocol_10(self) -> None:
+    def test_reject_protocol_10(self) -> None:
         data = self._script()
+        data["protocolVersion"] = "1.0"
+        self._write_script(data)
+        manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
+        manifest["protocolVersion"] = "1.0"
+        (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("PROTOCOL_11", self._assert_fail())
+
+    def test_reject_fake_png(self) -> None:
+        shutil.copytree(EXAMPLES / "click-image-template", self.bundle, dirs_exist_ok=True)
+        (self.bundle / "images" / "act_target.png").write_bytes(b"not-a-png")
+        self.assertIn("not a valid png", self._assert_fail())
+
+    def test_reject_interval_over_max(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
         data["items"][1] = {
             "itemType": "action",
             "id": "act_tap",
@@ -264,9 +292,95 @@ class ValidateNegativeTest(unittest.TestCase):
             "x": 10,
             "y": 20,
             "clickCount": 2,
+            "intervalMs": 70000,
+            "duration": 80,
         }
         self._write_script(data)
-        self.assertIn("require protocolVersion", self._assert_fail())
+        manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
+        manifest["protocolVersion"] = "1.1"
+        (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("intervalMs must be <=", self._assert_fail())
+
+    def test_reject_task_name_slash(self) -> None:
+        data = self._script()
+        data["taskName"] = "foo/bar"
+        self._write_script(data)
+        self.assertIn("must not contain slash", self._assert_fail())
+
+    def test_reject_number_var_text_value(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
+        data["variables"] = [{"id": "var_round", "type": "number", "value": "0"}]
+        self._write_script(data)
+        manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
+        manifest["protocolVersion"] = "1.1"
+        (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("JSON number", self._assert_fail())
+
+    def test_reject_retry_duration_ge_default_interval(self) -> None:
+        shutil.copytree(EXAMPLES / "click-image-template", self.bundle, dirs_exist_ok=True)
+        data = self._script()
+        data["items"][0]["duration"] = 120
+        self._write_script(data)
+        self.assertIn("duration must be < intervalMs", self._assert_fail())
+
+    def test_reject_gesture_total_duration(self) -> None:
+        data = self._script()
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "gesture",
+            "points": [
+                {"x": 10, "y": 20, "durationMs": 40000},
+                {"x": 30, "y": 40, "durationMs": 40000},
+            ],
+        }
+        self._write_script(data)
+        self.assertIn("gesture total duration", self._assert_fail())
+
+    def test_reject_missing_top_item_type(self) -> None:
+        data = self._script()
+        data["items"][1].pop("itemType", None)
+        self._write_script(data)
+        self.assertIn("itemType=action", self._assert_fail())
+
+    def test_reject_power_long(self) -> None:
+        data = self._script()
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "key",
+            "keyCode": "powerLong",
+        }
+        self._write_script(data)
+        self.assertIn("keyCode invalid", self._assert_fail())
+
+    def test_reject_http_get_body(self) -> None:
+        data = self._script()
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "http",
+            "method": "get",
+            "url": "https://example.com/api",
+            "body": "{}",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("GET cannot have body", self._assert_fail())
+
+    def test_reject_text_var_add(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_title", "type": "text", "value": ""}]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "variable",
+            "varId": "var_title",
+            "op": "add",
+            "value": 1,
+        }
+        self._use_protocol_11(data)
+        self.assertIn("only works on number variables", self._assert_fail())
 
 
 class ValidateClickNodeTest(unittest.TestCase):
@@ -354,6 +468,43 @@ class ValidateClickNodeTest(unittest.TestCase):
         self.assertIn("DUMP_MISMATCH", out)
 
 
+class ValidateActionAdaptTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bundle = Path(self.tmp.name) / "bundle"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _fail(self) -> str:
+        proc = run_tool("validate", str(self.bundle))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        return proc.stdout
+
+    def test_reject_extract_without_node_id(self) -> None:
+        shutil.copytree(EXAMPLES / "extract-node", self.bundle)
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        data["items"][0].pop("nodeId")
+        data["items"][0]["nodeText"] = "登录"
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        out = self._fail()
+        self.assertTrue("unknown fields" in out or "nodeId" in out)
+
+    def test_reject_scroll_row_range_depth(self) -> None:
+        shutil.copytree(EXAMPLES / "scroll-row", self.bundle)
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        data["items"][0]["nodeDepth"] = "2-4"
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("integer >= 1 for scrollRow", self._fail())
+
+    def test_reject_scroll_row_negative_index(self) -> None:
+        shutil.copytree(EXAMPLES / "scroll-row", self.bundle)
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        data["items"][0]["nodeIndex"] = -1
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("integer >= 0 for scrollRow", self._fail())
+
+
 class ToolingTest(unittest.TestCase):
     def test_dump_ui_file_keeps_full_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -366,6 +517,43 @@ class ToolingTest(unittest.TestCase):
             classes = {item["nodeClass"] for item in saved["nodes"]}
             self.assertIn("android.widget.Button", classes)
             self.assertIn("androidx.recyclerview.widget.RecyclerView", classes)
+            self.assertIn("登录", proc.stdout)
+            self.assertNotIn("androidx.recyclerview.widget.RecyclerView", proc.stdout)
+
+    def test_dump_ui_without_query_hides_nodes(self) -> None:
+        proc = run_tool("dump-ui", "-i", str(DUMP_FIXTURE))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["count"], 0)
+        self.assertGreaterEqual(payload["fullCount"], 1)
+        self.assertNotIn("nodes", payload)
+        self.assertIn("--query", payload["hint"])
+        self.assertNotIn('"clickNodeDraft":', proc.stdout)
+
+    def test_dump_ui_save_without_query_does_not_print_nodes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "nodes.json"
+            proc = run_tool("dump-ui", "-i", str(DUMP_FIXTURE), "-o", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            saved = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(saved["count"], saved["fullCount"])
+            self.assertGreaterEqual(saved["fullCount"], 1)
+            self.assertNotIn('"clickNodeDraft":', proc.stdout)
+            self.assertIn("--query", proc.stdout)
+
+    def test_doctor_reports_environment(self) -> None:
+        proc = run_tool("doctor")
+        payload = json.loads(proc.stdout)
+        self.assertIn("skillVersion", payload)
+        self.assertEqual(payload["skillVersion"], "1.6.0")
+        self.assertIn("python", payload)
+        self.assertIn("offlineReady", payload)
+        self.assertTrue(payload["skillFiles"]["skillMd"])
+        if payload["python"]["ok"]:
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertTrue(payload["offlineReady"])
+        else:
+            self.assertNotEqual(proc.returncode, 0)
 
     def test_parse_foreground_package(self) -> None:
         tool = load_tool()

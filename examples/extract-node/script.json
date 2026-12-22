@@ -1,0 +1,27 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-按节点提取文字",
+  "description": "extract.mode=node 只能按稳定 nodeId 提取。字段对照 .capture/nodes.json。",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "variables": [
+    { "id": "var_login_label", "name": "登录文案", "type": "text", "value": "" }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_extract_login",
+      "actionType": "extract",
+      "name": "提取登录按钮文字",
+      "mode": "node",
+      "packageName": "com.example.app",
+      "nodeClass": "android.widget.Button",
+      "nodeId": "com.example.app:id/login",
+      "nodeDepth": 2,
+      "saveTo": "var_login_label",
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

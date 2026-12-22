@@ -20,7 +20,7 @@
 
 ## key
 
-`keyCode`：`back` `home` `recents` `notifications` `quickSettings` `screenshot` `lock` `powerDialog`（`powerLong` 为兼容别名）
+`keyCode`：`back` `home` `recents` `notifications` `quickSettings` `screenshot` `lock` `powerDialog`
 
 ## toast
 

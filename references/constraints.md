@@ -8,14 +8,18 @@
 1. 坐标是采集分辨率像素，满足 `0 ≤ x < width`、`0 ≤ y < height`。不要写 `x = width` 或百分比。
 2. 区域 `[left,top,right,bottom]` 必须 `left < right`、`top < bottom`，宽高至少 2 px，且不越界。
 3. 手势 / 按下 / 滑动时长：`1 ~ 60000` ms。`delayMs` 上限 `600000`。
-4. 循环次数 `1 ~ 10000`。`checkCount` `1 ~ 200`。连点 / 区域随机次数 `1 ~ 1000`。
-5. 改完必须 `validate`。有 error 禁止 pack。
+4. 循环次数 `1 ~ 10000`。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
+5. 连点 / 区域点击 `intervalMs` `1 ~ 60000`。找图 / 找字 / 节点点击若写了 `duration`，必须小于默认间隔 100 ms。
+6. 手势各点 `durationMs` 之和不能超过 60000。全部节点（含组内）不超过 300。
+7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填。
+8. 改完必须 `validate`。有 error 禁止 pack。
 
 ## 触控边界
 
 | 项 | 约束 | 原因 |
 |----|------|------|
-| `clickContinue` / 区域点击 | `duration` **必须小于** `intervalMs`；省略间隔时按默认 100 ms 比较 | App 要求按下时间小于间隔，否则点击失败率很高 |
+| `clickContinue` / 区域点击 | `duration` **必须小于** `intervalMs`；省略间隔时按默认 100 ms 比较。`intervalMs` 上限 60000 | App 要求按下时间小于间隔，否则点击失败率很高 |
+| 找图 / 找字 / 找色 / 节点点击 | 若写 `duration`，必须 `< 100`，建议 `80` | 导入校验按默认间隔 100 ms 比较 |
 | `clickArea` | **必填** `stepX`、`stepY`，且都 `≥ 8` | 运行时步长 `≤ 0` 直接失败 |
 | `clickArea` 网格点数 | `(宽/stepX+1) * (高/stepY+1) ≤ 2000` | 步长过小会点成千上万次 |
 | `swipe` | 起点终点不能相同；`duration ≥ 1` | 零位移滑动无意义 |
@@ -29,10 +33,14 @@
 
 | 项 | 约束 |
 |----|------|
-| `threshold` | `0.5 ~ 0.99`，找图建议 `0.85` |
-| `matchIndex` / `nodeIndex` | `-1` 最后一个，`0` 全部，`≥ 1` 第几个。禁止 `-2` 这类值 |
+| `threshold` | `0.5 ~ 0.99`。找图省略时按 `0.85`；`clickColor` / `when.color` 省略时按 `0.95` |
+| `clickText.matchIndex` | 默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2` |
+| `clickNode.nodeIndex` | 默认 `1`。`0` 也是第一个，`-1` 最后一个 |
+| `extract.nodeIndex` | 省略或 `0` 表示第一个，`-1` 最后一个，`≥ 1` 第 N 个 |
+| `scrollRow.nodeIndex` | 省略或 `0` 表示第一个，`≥ 1` 第 N 个。禁止 `-1` |
 | `clickNode` | 必填 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一。优先粘贴 dump 的 `clickNodeDraft` |
-| `nodeDepth` | 根为 `1`。范围写成 `"10-15"` 且左 ≤ 右。禁止 `0` |
+| `extract.mode=node` | 必填 `packageName` + `nodeClass` + `nodeId` + `nodeDepth`。不能按文字或描述提取 |
+| `nodeDepth` | 根为 `1`。`clickNode` / `when.node` / `extract` 可写 `"10-15"` 且左 ≤ 右。`scrollRow` 必须是整数。禁止 `0` |
 | `nodeText` / `nodeDesc` | 同时填写时运行时只认文字 |
 | `textMatch` | 仅在有 `nodeText` 时有意义；默认全匹配 |
 | `clickColor` | `x` 与 `y` 必须成对出现 |
@@ -49,11 +57,12 @@
 | `openWeb` / `http.url` | 必须以 `http://` 或 `https://` 开头 |
 | `volume.percent` | 整数 `0 ~ 100` |
 | `vibrate` | `durationMs 50~30000`，`count 1~100`，`intervalMs 1~60000` |
-| `variable` 四则运算 | `value` 必须是数字；`div` 禁止 `0` |
+| `variable` | `add`/`sub`/`mul`/`div` 只用于 `number`；`text` 的 `judge` 只用 `eq`/`ne`。四则 `value` 必须是数字；`div` 禁止 `0` |
+| `http` | GET 不能带 `body`。`headers` / `params` 的值只能是字符串、数字或布尔 |
 | `http.timeoutMs` / `script.timeoutMs` | `1 ~ 60000` |
 | `script` | `code` 与 `scriptPath` 只能写一个；内联代码 ≤ 20000 字 |
 | `when.items` | `1 ~ 8` 条；只用 `all` / `any` |
-| 顶层 `items` | `1 ~ 300` |
+| 顶层 `items` / 全部节点 | `1 ~ 300`，含组内子节点 |
 
 HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求且仅本地使用。
 
@@ -61,7 +70,12 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 
 - 只放小图到 `images/`，路径 `images/<name>.png`
 - 全屏截图放 `.capture/`
+- 模板必须是真实 PNG；超过 8MB 或边长超过 4096 是 error
 - 模板超过约 2MB 会 warning，通常说明裁得太大
+- `files/` 下文本须为 UTF-8，单文件不超过 1MB、5000 行
+- `manifest.json` / `script.json` 各自不超过 2MB
+- `protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致
+- 打包条目不超过 256，解压后体积不超过 64MB
 
 ## 推荐默认值（用户没指定时）
 
@@ -71,5 +85,6 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 | 连点 `intervalMs` | `100`，且 `duration` 用 `80` |
 | 滑动 `duration` | `300 ~ 500` |
 | 找图 `threshold` | `0.85` |
+| 找色 `threshold` | `0.95` |
 | 找图 / 找字 / 节点 `checkCount` | `3 ~ 5` |
 | 节点 `clickMode` | `gesture` |

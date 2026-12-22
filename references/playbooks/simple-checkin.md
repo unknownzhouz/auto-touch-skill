@@ -10,7 +10,7 @@
 ## 步骤
 
 1. `devices` → `info` → `init` → `packages <关键字>` 或 `current-app`，写入 `openApp.packageName`。
-2. 打开目标页后 `capture` + `dump-ui`。关弹窗和签到都按 choose-locator 选动作。
+2. 打开目标页后 `capture` + `dump-ui --query "<目标文字>" -o ./task_bundle/.capture/nodes.json`。关弹窗和签到都按 choose-locator 选动作。不要把完整 nodes.json 读进对话。
 3. 需要重复滑动：建 `grp_*`，`loop.count` = N，内放 `swipe`。详见 [group-loop.md](group-loop.md)。
 4. 弹窗关不掉时：`onFail` 用 goto 跳到下一步 id，或先 [when-flow.md](when-flow.md) 判断弹窗文字。
 5. 找图 / 找字 / 节点建议 `checkCount` ≥ 3。

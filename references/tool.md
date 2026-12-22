@@ -1,36 +1,47 @@
 # tool.py 命令
 
-`SKILL_ROOT` 是含 `SKILL.md` 的目录。多设备时把 `--serial <id>` 放在**子命令前面**，或设置 `ADB_SERIAL`。
+`SKILL_ROOT` 是含 `SKILL.md` 的目录。解释器需要 Python 3.10+。多设备时把 `--serial <id>` 放在**子命令前面**，或设置 `ADB_SERIAL`。
+
+先跑环境检查：
 
 ```bash
-python "$SKILL_ROOT/scripts/tool.py" devices
-python "$SKILL_ROOT/scripts/tool.py" --serial <id> info
-python "$SKILL_ROOT/scripts/tool.py" current-app
-python "$SKILL_ROOT/scripts/tool.py" packages wechat
-python "$SKILL_ROOT/scripts/tool.py" init ./task_bundle --task-name "每日签到"
-python "$SKILL_ROOT/scripts/tool.py" capture -o ./task_bundle/.capture/screen.png
-python "$SKILL_ROOT/scripts/tool.py" dump-ui --query "登录" -o ./task_bundle/.capture/nodes.json
-# 同时会把原始 XML 存到 ./task_bundle/.capture/uidump.xml
-python "$SKILL_ROOT/scripts/tool.py" crop -i ./task_bundle/.capture/screen.png -o ./task_bundle/images/act_signin.png --left 200 --top 800 --right 360 --bottom 920
-python "$SKILL_ROOT/scripts/tool.py" color -i ./task_bundle/.capture/screen.png --x 240 --y 860
-python "$SKILL_ROOT/scripts/tool.py" gesture --points "540,1600;540,900;540,500" --duration 450
-python "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --id act_tap --merge '{"delayMs":300}'
-python "$SKILL_ROOT/scripts/tool.py" validate ./task_bundle
-python "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./task_bundle.zip
+python3 "$SKILL_ROOT/scripts/tool.py" doctor
+python3 "$SKILL_ROOT/scripts/tool.py" doctor --need-device
 ```
 
-`validate` / `pack` / `init --width` / `patch` 不依赖真机。`crop` / `color` 需要 Pillow。交付以 `validate` 为准。`pack` 只打入 `manifest.json`、`script.json`、`images/`、`files/`。
+`doctor` 输出一行 JSON：Python、Pillow、adb、设备、是否可离线、是否可采集。默认没有手机也返回 0，只要 Python 可用。`--need-device` 在没有已授权设备时返回 1。
+
+常用命令：
+
+```bash
+python3 "$SKILL_ROOT/scripts/tool.py" devices
+python3 "$SKILL_ROOT/scripts/tool.py" --serial <id> info
+python3 "$SKILL_ROOT/scripts/tool.py" current-app
+python3 "$SKILL_ROOT/scripts/tool.py" packages wechat
+python3 "$SKILL_ROOT/scripts/tool.py" init ./task_bundle --task-name "每日签到"
+python3 "$SKILL_ROOT/scripts/tool.py" capture -o ./task_bundle/.capture/screen.png
+python3 "$SKILL_ROOT/scripts/tool.py" dump-ui --query "登录" -o ./task_bundle/.capture/nodes.json
+# 同时会把原始 XML 存到 ./task_bundle/.capture/uidump.xml
+python3 "$SKILL_ROOT/scripts/tool.py" crop -i ./task_bundle/.capture/screen.png -o ./task_bundle/images/act_signin.png --left 200 --top 800 --right 360 --bottom 920
+python3 "$SKILL_ROOT/scripts/tool.py" color -i ./task_bundle/.capture/screen.png --x 240 --y 860
+python3 "$SKILL_ROOT/scripts/tool.py" gesture --points "540,1600;540,900;540,500" --duration 450
+python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --id act_tap --merge '{"delayMs":300}'
+python3 "$SKILL_ROOT/scripts/tool.py" validate ./task_bundle
+python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./task_bundle.zip
+```
+
+`validate` / `pack` / `init --width` / `patch` / `doctor` 不依赖真机。`crop` / `color` 需要 Pillow。交付以 `validate` 为准。`pack` 只打入 `manifest.json`、`script.json`、`images/`、`files/`。
 
 无设备时初始化：
 
 ```bash
-python "$SKILL_ROOT/scripts/tool.py" init ./task_bundle --task-name "离线草稿" --width 1080 --height 2400 --dpi 480
+python3 "$SKILL_ROOT/scripts/tool.py" init ./task_bundle --task-name "离线草稿" --width 1080 --height 2400 --dpi 480
 ```
 
 已有 uiautomator XML 时可跳过真机：
 
 ```bash
-python "$SKILL_ROOT/scripts/tool.py" dump-ui -i ./task_bundle/.capture/uidump.xml --query "登录"
+python3 "$SKILL_ROOT/scripts/tool.py" dump-ui -i ./task_bundle/.capture/uidump.xml --query "登录"
 ```
 
 ## 输出怎么接到下一步
@@ -41,7 +52,7 @@ python "$SKILL_ROOT/scripts/tool.py" dump-ui -i ./task_bundle/.capture/uidump.xm
 | `capture` | 截图落到 bundle 内时，工具按截图像素对齐 `resolution` |
 | `crop` | `imagePath`、`searchRegion` |
 | `color` | `clickColor.color` |
-| `dump-ui` | 粘贴节点的 `clickNodeDraft` 或 `scrollRowDraft`；`nodeDepth` 已填好 |
+| `dump-ui` | 只用 stdout 匹配节点的 `clickNodeDraft`、`scrollRowDraft` 或 `extractNodeDraft`；`nodeDepth` 已填好 |
 | `current-app` / `packages` | `openApp.packageName` |
 | `gesture` | `gesture.points` |
 | `patch` | 按 id 改已有节点，改完自动 `validate` |
@@ -50,11 +61,12 @@ python "$SKILL_ROOT/scripts/tool.py" dump-ui -i ./task_bundle/.capture/uidump.xm
 
 给 `clickNode` / `scrollRow` / 节点条件 / `extract.mode=node` 用。节点含：
 
-`depth, nodeDepth, packageName, nodeClass, nodeId, nodeText, nodeDesc, clickable, scrollable, bounds, clickNodeDraft?, scrollRowDraft?`
+`depth, nodeDepth, packageName, nodeClass, nodeId, nodeText, nodeDesc, clickable, scrollable, bounds, clickNodeDraft?, scrollRowDraft?, extractNodeDraft?`
 
+- 必须带 `--query`。不带 query 时 stdout 只给数量和 hint，不打印节点
+- 默认最多打印 12 个匹配节点；需要更多时再加 `--limit`
+- `-o` 落盘完整未过滤树，供 `validate` 对照。不要把该文件整份读进对话
 - `depth` 与 `nodeDepth` 相同，根节点为 **1**
-- `--query` 按文字 / id / class / desc / 包名过滤阅读结果
-- `-o` 落盘的是完整未过滤树，供 `validate` 对照
 - dump 为空或游戏页：改用 `clickImage` / `clickText`
 
 ## patch
@@ -62,24 +74,28 @@ python "$SKILL_ROOT/scripts/tool.py" dump-ui -i ./task_bundle/.capture/uidump.xm
 增量改 `script.json`，保留未点名节点的 id。
 
 ```bash
-python "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --id act_tap --merge '{"delayMs":300}'
-python "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --delete act_old
-python "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --append '{"itemType":"action","id":"act_home","actionType":"key","keyCode":"home"}' --after act_tap
+python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --id act_tap --merge '{"delayMs":300}'
+python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --delete act_old
+python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --append '{"itemType":"action","id":"act_home","actionType":"key","keyCode":"home"}' --after act_tap
 ```
 
-`--replace` 整节点替换。`--merge-script` 只改 `taskName` / `description` / `launchType` / `resolution` / `dpi` / `protocolVersion`。默认改完会 `validate`。
+`--replace` 整节点替换。`--merge-script` 只改 `taskName` / `description` / `launchType` / `resolution` / `dpi`。协议固定 `1.1`，不要改。默认改完会 `validate`。
 
 ## validate
 
 先跑 JSON Schema，再跑语义校验。每行一条 JSON：`level`、`message`，error 另带 `code`、`hint`、`doc`。存在 `error` 时退出码 1。`warning` 不阻止 pack。按 `hint` 改，按 `doc` 回读对应页。节点动作必须有 `.capture/nodes.json`，字段对不上 dump 也是 error。
 
+对用户只需说通过或列出 error 的 `message` / `hint`，不要复述整份校验日志以外的源码。
+
 ## 常见失败
 
 | 现象 | 处理 |
 |------|------|
+| `python3` 低于 3.10 | 改用 `python3.12` 等 3.10+ 解释器 |
 | `adb not found` | 安装 platform-tools 并加入 PATH |
 | `unauthorized` | 手机上点允许 USB 调试 |
 | `multiple devices` | 子命令前加 `--serial` |
 | `Pillow required` | `pip install -r requirements.txt` |
 | dump count=0 | 改找图/找字 |
 | screenshot size differs | capture 到 bundle 内会自动按截图像素对齐 resolution |
+| Cloud Agent 无设备 | 只做离线步骤，采集改到已连手机的本机 Agent |

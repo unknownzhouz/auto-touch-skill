@@ -1,6 +1,6 @@
 # Public Schema（协议）
 
-`protocolVersion`: 新建任务用 **`"1.1"`**；仅 v1 动作的旧包可为 `"1.0"`。  
+`protocolVersion` 固定为 **`"1.1"`**。manifest 与 script 都必须写，且保持一致。  
 Skill 版本见 `CHANGELOG.md`。交付：明文目录或普通 zip（无 AES）。根目录固定：
 
 ```text
@@ -19,7 +19,7 @@ task_bundle/
 ```json
 {
   "protocolVersion": "1.1",
-  "skillVersion": "1.3.1",
+  "skillVersion": "1.6.0",
   "createdAt": "2026-03-26T12:00:00Z",
   "generator": "auto-touch-skill",
   "device": { "serial": "emulator-5554", "model": "Pixel" },
@@ -29,17 +29,17 @@ task_bundle/
 }
 ```
 
-`resolution` / `dpi` 以采集设备为准。`script.json` 内应重复写 `resolution`，且与 manifest 一致。
+`resolution` / `dpi` 以采集设备为准。宽高 `1 ~ 20000`。`script.json` 内应重复写 `resolution` 与 `protocolVersion`，且与 manifest 一致。
 
 ## script.json 顶层
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `protocolVersion` | string | `"1.1"`（v2 能力必填）；`"1.0"` 仅允许纯 v1 动作 |
-| `taskName` | string | 任务名（可中文） |
+| `protocolVersion` | string | 固定 `"1.1"` |
+| `taskName` | string | 任务名（可中文）；不能包含 `/` 或 `\` |
 | `description` | string | 可选 |
 | `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |
-| `resolution` | object | `{ width, height }` 像素 |
+| `resolution` | object | 必填；`{ width, height }` 像素，须与 manifest 一致 |
 | `dpi` | number | 可选 |
 | `variables` | array | 可选；`{ id: var_*, type: text\|number, name?, value? }` |
 | `textGroups` | array | 可选；`{ id: tg_*, file: files/..., name? }` |
@@ -121,5 +121,7 @@ task_bundle/
 
 - dump 的 `depth` 写入 `nodeDepth`；窗口根为 **1**，子节点从 2 起
 - App 缺省深度是 `1`，漏写会去根节点找，几乎一定失败
-- `packageName` + `nodeClass` 必填；`clickNode` 还须 `nodeId` / `nodeText` / `nodeDesc` 之一
-- 先 `tool.py dump-ui`，不要用内部 `@type` 或 Long id
+- `packageName` + `nodeClass` 必填；`clickNode` / `when.node` 还须 `nodeId` / `nodeText` / `nodeDesc` 之一
+- `scrollRow.nodeDepth` 必须是整数，不能写 `"10-15"`；`scrollRow.nodeIndex` 省略或 `0` 表示第一个，不能写 `-1`
+- `extract.mode=node` 必须写稳定 `nodeId`，不能按 `nodeText` / `nodeDesc` 提取
+- 先 `tool.py dump-ui --query`，不要把完整 nodes.json 读进对话，也不要用内部 `@type` 或 Long id

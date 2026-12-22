@@ -1,0 +1,61 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-设备与脚本动作",
+  "description": "覆盖 toast、按键、网页、音量、震动和窄脚本。不要把密钥写进公开包。",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_toast",
+      "actionType": "toast",
+      "text": "开始设备动作",
+      "durationMs": 1500,
+      "waitFinish": false
+    },
+    {
+      "itemType": "action",
+      "id": "act_power",
+      "actionType": "key",
+      "keyCode": "powerDialog"
+    },
+    {
+      "itemType": "action",
+      "id": "act_web",
+      "actionType": "openWeb",
+      "url": "https://example.com"
+    },
+    {
+      "itemType": "action",
+      "id": "act_mini",
+      "actionType": "openWeMiniApp",
+      "appId": "wx1234567890abcdef",
+      "appName": "示例小程序"
+    },
+    {
+      "itemType": "action",
+      "id": "act_volume",
+      "actionType": "volume",
+      "mode": "set",
+      "percent": 30
+    },
+    {
+      "itemType": "action",
+      "id": "act_vibrate",
+      "actionType": "vibrate",
+      "durationMs": 200,
+      "count": 2,
+      "intervalMs": 100
+    },
+    {
+      "itemType": "action",
+      "id": "act_script",
+      "actionType": "script",
+      "scriptPath": "files/hello.js",
+      "timeoutMs": 5000,
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}
