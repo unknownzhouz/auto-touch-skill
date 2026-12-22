@@ -11,6 +11,7 @@
    - 游戏 / WebView / dump 空：`"source": "ocr"`
    - 标准控件且 dump 有字：可试 `"source": "node"`
    - 默认 `matchMode: contains`；必须整词相等才写 `exact`
+   - OCR 时必须按页面实测写 `ocrMode`：`A` `B` `D`。节点文字不要写 `ocrMode`
 4. 页面可能晚出现时 `checkCount` ≥ 3。
 5. 失败时加大 `checkCount`、改 `matchMode`，或降级 `clickImage` / `clickNode`。
 6. `validate` → `pack`。
@@ -22,6 +23,7 @@
   "actionType": "clickText",
   "text": "登录",
   "source": "ocr",
+  "ocrMode": "A",
   "matchMode": "contains",
   "checkCount": 5,
   "onFail": { "type": "stop" }

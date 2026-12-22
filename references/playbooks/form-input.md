@@ -12,9 +12,9 @@
 
 ```json
 "items": [
-  { "itemType": "action", "id": "act_focus", "actionType": "clickText", "text": "请输入", "source": "ocr", "delayMs": 600 },
+  { "itemType": "action", "id": "act_focus", "actionType": "clickText", "text": "请输入", "source": "ocr", "ocrMode": "A", "delayMs": 600 },
   { "itemType": "action", "id": "act_type", "actionType": "inputText", "text": "hello", "replace": true, "delayMs": 400 },
-  { "itemType": "action", "id": "act_submit", "actionType": "clickText", "text": "提交", "source": "ocr" }
+  { "itemType": "action", "id": "act_submit", "actionType": "clickText", "text": "提交", "source": "ocr", "ocrMode": "A" }
 ]
 ```
 

@@ -16,13 +16,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SKILL_VERSION = "1.6.0"
+SKILL_VERSION = "1.0.0"
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 from schema_check import load_schema, validate_schema  # noqa: E402
 PROTOCOL_VERSION = "1.1"
+OCR_MODE_TEXT = frozenset({"A", "B", "D"})
+OCR_MODE_EXTRACT = frozenset({"A", "B", "C", "D"})
 SUPPORTED_PROTOCOLS = frozenset({PROTOCOL_VERSION})
 OPEN_ACTION_TYPES = frozenset(
     {
@@ -129,7 +131,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "clickArea": frozenset({"region", "stepX", "stepY", "intervalMs", "duration"}),
     "clickAreaRandom": frozenset({"region", "clickCount", "intervalMs", "duration"}),
     "gestureMulti": frozenset({"fingers"}),
-    "clickText": frozenset({"text", "source", "matchMode", "matchIndex", "searchRegion"}) | RETRY_KEYS,
+    "clickText": frozenset({"text", "source", "matchMode", "matchIndex", "searchRegion", "ocrMode"}) | RETRY_KEYS,
     "clickColor": frozenset({"color", "threshold", "searchRegion", "x", "y"}) | RETRY_KEYS,
     "clickNode": NODE_KEYS | frozenset({"clickMode", "searchRegion"}) | RETRY_KEYS,
     "scrollRow": frozenset(
@@ -140,7 +142,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "volume": frozenset({"mode", "percent"}),
     "vibrate": frozenset({"durationMs", "count", "intervalMs"}),
     "variable": frozenset({"varId", "op", "value", "judge"}),
-    "extract": frozenset({"mode", "text", "searchRegion", "saveTo", "packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex"}),
+    "extract": frozenset({"mode", "text", "searchRegion", "saveTo", "packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex", "ocrMode"}),
     "http": frozenset({"method", "url", "headers", "params", "body", "contentType", "saveTo", "timeoutMs"}),
     "script": frozenset({"code", "scriptPath", "timeoutMs"}),
 }
@@ -218,6 +220,10 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("must be integer >= 0 for scrollRow", "SCROLL_INDEX", "scrollRow.nodeIndex 省略或写 0 表示第一个，不能写 -1。", "references/02-vision-actions.md"),
     ("only works on number variables", "VAR_TYPE", "四则运算只用于 number 变量；文本变量只用 set / judge eq|ne。", "references/05-data-file.md"),
     ("GET cannot have body", "HTTP_GET_BODY", "GET 不要写 body；查询参数放 params。", "references/05-data-file.md"),
+    ("when.image matchIndex cannot be -1", "WHEN_IMAGE_INDEX", "图条件 matchIndex 用 0 或 1 表示第一个，>= 2 表示第 N 个；最后一个先改文字或节点条件。", "references/04-structure.md"),
+    ("ocrMode only allowed", "OCR_MODE_PATH", "ocrMode 只写在 OCR 路径上：clickText/when.text 的 source=ocr，或 extract.mode=ocr。", "references/constraints.md"),
+    ("ocrMode required", "OCR_MODE_REQUIRED", "OCR 路径必须显式写 ocrMode：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
+    ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
 )
 
 
@@ -400,6 +406,27 @@ def _check_match_index(value: Any, label: str, issues: list[dict[str, str]]) -> 
         issues.append(_err(f"{label} must be -1 (last), 0 or 1 (first), or >= 2"))
 
 
+def _check_ocr_mode(
+    node: dict[str, Any],
+    label: str,
+    issues: list[dict[str, str]],
+    *,
+    ocr_path: bool,
+    allowed: frozenset[str],
+) -> None:
+    if not ocr_path:
+        if "ocrMode" in node:
+            issues.append(_err(f"{label}.ocrMode only allowed on OCR path"))
+        return
+    if "ocrMode" not in node:
+        issues.append(_err(f"{label}.ocrMode required on OCR path"))
+        return
+    mode = node.get("ocrMode")
+    allowed_text = "|".join(sorted(allowed))
+    if mode not in allowed:
+        issues.append(_err(f"{label}.ocrMode must be {allowed_text}"))
+
+
 def _check_package_name(value: Any, label: str, issues: list[dict[str, str]]) -> None:
     if not isinstance(value, str) or not value.strip():
         issues.append(_err(f"{label}: packageName required"))
@@ -565,7 +592,9 @@ def _check_when(
             continue
         typ = item.get("type")
         if typ == "image":
-            extra_i = sorted(set(item) - {"type", "imagePath", "threshold", "searchRegion", "invert"})
+            extra_i = sorted(
+                set(item) - {"type", "imagePath", "threshold", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs"}
+            )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
             image_path = item.get("imagePath")
@@ -577,8 +606,14 @@ def _check_when(
                     issues.append(_err(f"missing image file: {image_path}"))
             if "searchRegion" in item:
                 _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            if "matchIndex" in item:
+                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues)
+                if item.get("matchIndex") == -1:
+                    issues.append(_err(f"{label}: when.image matchIndex cannot be -1"))
         elif typ == "text":
-            extra_i = sorted(set(item) - {"type", "text", "source", "matchMode", "searchRegion", "invert"})
+            extra_i = sorted(
+                set(item) - {"type", "text", "source", "matchMode", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
+            )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
             if not isinstance(item.get("text"), str) or not item.get("text"):
@@ -587,8 +622,21 @@ def _check_when(
                 issues.append(_err(f"{label}.source must be ocr|node"))
             if item.get("matchMode") not in (None, "exact", "contains", "similar"):
                 issues.append(_err(f"{label}.matchMode must be exact|contains|similar"))
+            if "searchRegion" in item:
+                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            if "matchIndex" in item:
+                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues)
+            _check_ocr_mode(
+                item,
+                label,
+                issues,
+                ocr_path=item.get("source") in (None, "ocr"),
+                allowed=OCR_MODE_TEXT,
+            )
         elif typ == "color":
-            extra_i = sorted(set(item) - {"type", "color", "threshold", "searchRegion", "x", "y", "invert"})
+            extra_i = sorted(
+                set(item) - {"type", "color", "threshold", "searchRegion", "x", "y", "invert", "checkCount", "checkIntervalMs"}
+            )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
             if not isinstance(item.get("color"), str) or not COLOR_RE.match(item.get("color") or ""):
@@ -615,6 +663,8 @@ def _check_when(
                     "nodeIndex",
                     "searchRegion",
                     "invert",
+                    "checkCount",
+                    "checkIntervalMs",
                 }
             )
             if extra_i:
@@ -630,6 +680,8 @@ def _check_when(
                 _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
         else:
             issues.append(_err(f"{label}.type must be image|text|color|node"))
+        if typ in ("image", "text", "color", "node"):
+            _check_retry(item, label, issues)
         if "invert" in item and not isinstance(item.get("invert"), bool):
             issues.append(_err(f"{label}.invert must be boolean"))
         if "threshold" in item:
@@ -1349,6 +1401,13 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 _check_match_index(node.get("matchIndex"), f"{nid}.matchIndex", issues)
             if "searchRegion" in node:
                 _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_ocr_mode(
+                node,
+                nid,
+                issues,
+                ocr_path=node.get("source") in (None, "ocr"),
+                allowed=OCR_MODE_TEXT,
+            )
             _check_retry(node, nid, issues)
         elif action_type == "clickColor":
             if not isinstance(node.get("color"), str) or not COLOR_RE.match(node.get("color") or ""):
@@ -1456,6 +1515,13 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}: extract mode=fixed requires text"))
             if mode == "ocr" and "searchRegion" in node:
                 _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_ocr_mode(
+                node,
+                nid,
+                issues,
+                ocr_path=mode == "ocr",
+                allowed=OCR_MODE_EXTRACT,
+            )
             if mode == "node":
                 _check_package_name(node.get("packageName"), nid, issues)
                 _require_str(node, "nodeClass", nid, issues)

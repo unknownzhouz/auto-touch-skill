@@ -1,8 +1,12 @@
 # AutoTouch Skill（AI 生成任务包）
 
-给 Grok Build / Cursor / Claude Code 等 Agent 使用的 Skill：连接用户授权的 Android 设备或模拟器，按 **Public Schema** 产出明文 `task_bundle`。App 侧编译器可把明文包解析成可运行 Job，当前 examples 与 zip 已在 App 工程单测中导入通过；导入界面尚未接入。
+给 Grok Build / Cursor / Claude Code 等 Agent 使用的 Skill：连接用户授权的 Android 设备或模拟器，按 **Public Schema** 产出明文 `task_bundle`。App 可在 **工具 → 任务包导入** 把 zip 安装成可运行任务。
 
-当前 Skill 版本：**1.6.0**，协议：**1.1**。本 Skill 交付明文 bundle / zip。
+An Agent Skill for Grok Build, Cursor, Claude Code, and similar tools. It captures an authorized Android device or emulator, writes a plaintext `task_bundle` under the Public Schema, and packs a zip that the AutoTouch App can import from **Tools → Task bundle import**.
+
+当前 Skill 版本：**1.0.0**，协议：**1.1**。本 Skill 交付明文 bundle / zip。
+
+Current skill version: **1.0.0**. Protocol: **1.1**. This skill delivers a plaintext bundle / zip.
 
 仓库地址：[https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill)
 
@@ -13,7 +17,7 @@
 3. 对话里显式调用：`/auto-touch-skill`。整段生成任务可用 Custom Mode 固定本 Skill。
 4. 用平常话说需求，例如：「给微信做每日签到，点到签到成功页就停」。
 5. 真机采集时：手机打开目标页、亮屏、授权 USB 调试。Agent 会在当前工作区生成 `./task_bundle/` 和 `./task_bundle.zip`。
-6. 导入 App 的界面尚未接入。拿到 zip 后先按 Agent 列出的复查项人工看一遍。
+6. 在 App 打开 **工具 → 任务包导入**，选择 `task_bundle.zip`。导入后按 Agent 列出的复查项人工看一遍。
 
 更具体的提问示例、离线/真机差异和 token 说明见 [references/usage.md](references/usage.md)。
 
@@ -53,7 +57,7 @@ grok plugin marketplace add unknownzhouz/auto-touch-skill
 grok plugin install auto-touch-skill --trust
 ```
 
-**当前 GitHub `main` 仍可能落后于本地版本。** 在 1.6.0 推送之前，从 GitHub 导入会拿到旧说明书。本地开发请用上面的克隆目录，并确认 `SKILL.md` 里的 `metadata.version` 为 `1.6.0`。
+从 GitHub 导入后，确认 `SKILL.md` 里的 `metadata.version` 为 `1.0.0`。本地开发请用上面的克隆目录。
 
 安装完成后新开一轮对话，输入 `/auto-touch-skill`，确认 Skill 出现在 `/` 列表中。
 

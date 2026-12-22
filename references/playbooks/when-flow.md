@@ -14,8 +14,11 @@
 3. 判断通过才点击：把 `when` 写在该动作上。
 4. `match` 只用 `all` 或 `any`。不要写 `1|(2&3)`。
 5. 条件最多 8 条。`invert: true` 表示取反。
-6. 节点条件同样要 `packageName` + `nodeClass` + `nodeDepth`。
-7. `validate` → `pack`。
+6. 四类条件都可写 `checkCount` / `checkIntervalMs`。省略时分别按 `1` 和 `500`。等页面出现时建议 `checkCount: 3 ~ 5`。
+7. 图、文条件可写 `matchIndex`：`0` / `1` 第一个，`≥ 2` 第 N 个。文字条件 `-1` 是最后一个。图条件先不要写 `-1`。
+8. 文字条件在 `source: "ocr"`（默认）时必须写 `ocrMode`：`A` `B` `D`。`source: "node"` 不要写。
+9. 节点条件同样要 `packageName` + `nodeClass` + `nodeDepth`。多个同类节点用 `nodeIndex`。
+10. `validate` → `pack`。
 
 ```json
 {
@@ -26,7 +29,7 @@
   "when": {
     "match": "all",
     "items": [
-      { "type": "text", "text": "已签到", "source": "ocr", "matchMode": "contains" }
+      { "type": "text", "text": "已签到", "source": "ocr", "ocrMode": "A", "matchMode": "contains", "checkCount": 5 }
     ]
   },
   "onSuccess": { "type": "goto", "target": "act_done" },

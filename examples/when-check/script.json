@@ -14,7 +14,7 @@
       "when": {
         "match": "all",
         "items": [
-          { "type": "text", "text": "已签到", "source": "ocr", "matchMode": "contains" }
+          { "type": "text", "text": "已签到", "source": "ocr", "ocrMode": "A", "matchMode": "contains", "checkCount": 5, "checkIntervalMs": 500 }
         ]
       },
       "onSuccess": { "type": "stop" },
@@ -27,6 +27,7 @@
       "name": "点击签到",
       "text": "签到",
       "source": "ocr",
+      "ocrMode": "A",
       "matchMode": "contains",
       "checkCount": 5,
       "onSuccess": { "type": "stop" },

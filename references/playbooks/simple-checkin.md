@@ -21,7 +21,7 @@
 ```json
 "items": [
   { "itemType": "action", "id": "act_open", "actionType": "openApp", "packageName": "com.example.app", "delayMs": 1500 },
-  { "itemType": "action", "id": "act_close_popup", "actionType": "clickText", "text": "关闭", "source": "ocr", "onFail": { "type": "goto", "target": "act_sign" } },
+  { "itemType": "action", "id": "act_close_popup", "actionType": "clickText", "text": "关闭", "source": "ocr", "ocrMode": "A", "onFail": { "type": "goto", "target": "act_sign" } },
   { "itemType": "action", "id": "act_sign", "actionType": "clickImage", "imagePath": "images/act_sign.png", "threshold": 0.85, "checkCount": 5 },
   {
     "itemType": "group",

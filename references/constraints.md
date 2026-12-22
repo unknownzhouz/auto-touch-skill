@@ -35,7 +35,9 @@
 |----|------|
 | `threshold` | `0.5 ~ 0.99`。找图省略时按 `0.85`；`clickColor` / `when.color` 省略时按 `0.95` |
 | `clickText.matchIndex` | 默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2` |
-| `clickNode.nodeIndex` | 默认 `1`。`0` 也是第一个，`-1` 最后一个 |
+| `when.text.matchIndex` | 省略按 `0`，同样是第一个。`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2` |
+| `when.image.matchIndex` | 省略按 `0`。`0` / `1` 第一个，`≥ 2` 第 N 个。禁止 `-1` 和 `-2` |
+| `clickNode.nodeIndex` / `when.node.nodeIndex` | 默认 `1`。`0` 也是第一个，`-1` 最后一个 |
 | `extract.nodeIndex` | 省略或 `0` 表示第一个，`-1` 最后一个，`≥ 1` 第 N 个 |
 | `scrollRow.nodeIndex` | 省略或 `0` 表示第一个，`≥ 1` 第 N 个。禁止 `-1` |
 | `clickNode` | 必填 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一。优先粘贴 dump 的 `clickNodeDraft` |
@@ -44,6 +46,7 @@
 | `nodeText` / `nodeDesc` | 同时填写时运行时只认文字 |
 | `textMatch` | 仅在有 `nodeText` 时有意义；默认全匹配 |
 | `clickColor` | `x` 与 `y` 必须成对出现 |
+| `ocrMode` | OCR 路径必填。`clickText` / `when.text` 在 `source=ocr`（默认）时必须写 `A` `B` `D`；`extract.mode=ocr` 必须写 `A` `B` `C` `D`。`source=node`、`extract.mode=node|fixed` 禁止写 |
 | dump 为空 | 不要编造节点字段，改 `clickImage` / `clickText` |
 
 包名必须像 `com.example.app`，先用 `tool.py packages` 核对，不要写应用显示名。
@@ -62,6 +65,7 @@
 | `http.timeoutMs` / `script.timeoutMs` | `1 ~ 60000` |
 | `script` | `code` 与 `scriptPath` 只能写一个；内联代码 ≤ 20000 字 |
 | `when.items` | `1 ~ 8` 条；只用 `all` / `any` |
+| `when.*.checkCount` / `checkIntervalMs` | 与动作相同：`checkCount` `1 ~ 200`，间隔 `1 ~ 60000`。条件省略时分别按 `1` 和 `500` |
 | 顶层 `items` / 全部节点 | `1 ~ 300`，含组内子节点 |
 
 HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求且仅本地使用。
@@ -87,4 +91,5 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 | 找图 `threshold` | `0.85` |
 | 找色 `threshold` | `0.95` |
 | 找图 / 找字 / 节点 `checkCount` | `3 ~ 5` |
+| 等页面出现的 `when` `checkCount` | `3 ~ 5`；间隔可省略，按 `500` |
 | 节点 `clickMode` | `gesture` |

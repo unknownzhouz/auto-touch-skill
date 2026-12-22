@@ -16,7 +16,7 @@
   "match": "all",
   "items": [
     { "type": "image", "imagePath": "images/act_ready.png", "threshold": 0.85 },
-    { "type": "text", "text": "签到", "source": "ocr", "matchMode": "contains" },
+    { "type": "text", "text": "签到", "source": "ocr", "ocrMode": "A", "matchMode": "contains", "checkCount": 5 },
     { "type": "color", "color": "#22AA66", "x": 120, "y": 340 },
     {
       "type": "node",
@@ -24,7 +24,8 @@
       "nodeClass": "android.widget.TextView",
       "nodeText": "已签到",
       "textMatch": "exact",
-      "nodeDepth": 8
+      "nodeDepth": 8,
+      "checkCount": 5
     }
   ]
 }
@@ -35,5 +36,12 @@
 | `match` | `all`（默认）\| `any`。不要写公式 |
 | `items[].type` | `image` \| `text` \| `color` \| `node` |
 | `invert` | 可选，`true` 表示取反 |
+| `checkCount` | 四类条件都可写。省略按 `1`，范围 `1 ~ 200` |
+| `checkIntervalMs` | 四类条件都可写。省略按 `500`，范围 `1 ~ 60000` |
+| `matchIndex` | 仅 `image` / `text`。`0` 或 `1` 第一个，`≥ 2` 第 N 个。文字还可写 `-1` 表示最后一个 |
+| `ocrMode` | `text` 且 `source` 为 `ocr`（默认）时必填。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
+| `nodeIndex` | 仅 `node`。省略按 `1`；`0` 也是第一个，`-1` 最后一个 |
 
 `node` 条件必须带 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一，先 dump。可选 `nodeIndex`、`searchRegion`。上面的 `nodeDepth: 8` 只是形状示例。`when.color` 省略 `threshold` 时按 `0.95`。
+
+图条件目前把 `matchIndex` 的 `0` / `1` 都当成第一个，不要写 `-1`。页面可能晚出现时，条件上也建议写 `checkCount: 3 ~ 5`。

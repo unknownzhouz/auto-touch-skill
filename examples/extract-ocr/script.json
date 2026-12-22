@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-OCR提取文字",
+  "description": "extract.mode=ocr 必须显式写 ocrMode。真实区域以采集为准。",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "variables": [
+    { "id": "var_title", "name": "标题", "type": "text", "value": "" }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_extract_title",
+      "actionType": "extract",
+      "name": "提取标题",
+      "mode": "ocr",
+      "ocrMode": "B",
+      "searchRegion": [80, 200, 1000, 360],
+      "saveTo": "var_title",
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

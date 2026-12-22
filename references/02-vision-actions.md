@@ -22,6 +22,7 @@
 | `matchMode` | 否 | `contains`（默认）\| `exact` \| `similar` |
 | `matchIndex` | 否 | 第几个；默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个 |
 | `searchRegion` | 否 | 限制查找范围 |
+| `ocrMode` | OCR 时必填 | 仅 `source: "ocr"`（默认）可写。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
 游戏 / WebView / 无节点页面优先 `ocr`。标准控件页可试 `source: "node"`。

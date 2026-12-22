@@ -1,0 +1,23 @@
+---
+description: 本仓是公开 AutoTouch Skill，不包含 App 闭源实现
+alwaysApply: true
+---
+
+# AutoTouch Skill 仓
+
+本仓只维护公开 Skill：`SKILL.md`、`README.md`、`CHANGELOG.md`、`references/`、`schemas/`、`scripts/`、`examples/`、`tests/`，以及 GitHub 导入所需的 `.cursor-plugin/`、`.grok-plugin/`。
+
+- GitHub：https://github.com/unknownzhouz/auto-touch-skill
+- 本地：`/Users/zhouz/Developer/android/auto-touch-skill`
+- App 工程在旁边：`/Users/zhouz/Developer/android/auto-touch/auto-touch`
+- App 导入编译器在 App 仓 `app/src/main/java/com/jshd/auto/core/ir/`
+- App 规划文档 `docs/ai-skill-job-generation-plan.md` 只留在 App 仓
+- 当前 Skill 版本 `1.0.0`；协议固定 `1.1`
+
+禁止写入本仓：
+
+- Fastjson `@type`、内部 Long id、AES 分享包
+- App 源码、签名、密钥、引擎私有参数
+- `docs/ai-skill-job-generation-plan.md`
+
+产出写到用户工作区 `./task_bundle/`。App 导入入口是 **工具 → 任务包导入**。

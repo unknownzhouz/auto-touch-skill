@@ -19,7 +19,7 @@ task_bundle/
 ```json
 {
   "protocolVersion": "1.1",
-  "skillVersion": "1.6.0",
+  "skillVersion": "1.0.0",
   "createdAt": "2026-03-26T12:00:00Z",
   "generator": "auto-touch-skill",
   "device": { "serial": "emulator-5554", "model": "Pixel" },
@@ -45,7 +45,8 @@ task_bundle/
 | `textGroups` | array | 可选；`{ id: tg_*, file: files/..., name? }` |
 | `items` | array | 顶层节点列表 |
 
-未知顶层字段会被 validate 拒绝。
+未知顶层字段会被 validate 拒绝。  
+OCR 路径必须显式写 `ocrMode`，见 [constraints.md](constraints.md)。
 
 ## 节点公共字段
 

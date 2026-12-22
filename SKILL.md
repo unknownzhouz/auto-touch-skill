@@ -1,20 +1,20 @@
 ---
 name: auto-touch-skill
 description: >-
+  根据用户授权的 Android 设备采集，生成 AutoTouch 明文任务包 task_bundle
+  （manifest.json、script.json、images、可选 files），并完成校验与打包。
   Generates a plaintext AutoTouch task_bundle from authorized Android device
-  capture via ADB: manifest.json, script.json, images, optional files, then
-  validate and pack. Use when the user explicitly asks to create or edit
-  AutoTouch automation scripts, click-image templates, click-node or click-text
-  flows, groups/loops, text groups, or pack a task zip. App import UI is not
-  wired yet; the App-side compiler can parse the plaintext bundle. Not for
-  in-app runtime LLM actions.
+  capture via ADB, then validates and packs it. Use when the user explicitly
+  asks to create or edit AutoTouch automation scripts, click-image templates,
+  click-node or click-text flows, groups/loops, text groups, or pack a task zip.
+  Users import the zip in the App under 工具 → 任务包导入. Not for in-app runtime LLM actions.
 license: MIT
 compatibility: >-
   Needs a local shell, Python 3.10+, and file read/write. Device capture also
   needs adb. Offline init/validate/pack works without a phone. Works in Cursor,
   Claude Code, Codex, and other agents that can load SKILL.md and run commands.
 metadata:
-  version: "1.6.0"
+  version: "1.0.0"
 disable-model-invocation: true
 ---
 
@@ -29,7 +29,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 若 `python3 --version` 低于 3.10，改用本机的 `python3.12` 等 3.10+ 解释器。  
 `--serial` / `ADB_SERIAL` 必须放在子命令**前面**：`python3 "$SKILL_ROOT/scripts/tool.py" --serial <id> dump-ui --query "登录"`。  
-产出写到**用户当前工作区** `./task_bundle/`。不要把 Skill 安装目录当成用户项目。交付时说明明文 zip 已生成。App 导入界面尚未接入；导入后仍要人工复查找图、节点和登录态。
+产出写到**用户当前工作区** `./task_bundle/`。不要把 Skill 安装目录当成用户项目。交付时说明明文 zip 已生成，可在 App 的 **工具 → 任务包导入** 安装。导入后仍要人工复查找图、节点和登录态。
 
 ## Token 纪律
 
@@ -52,6 +52,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 6. 仅操作用户授权设备。拒绝验证码绕过、支付、盗号、未授权自动化。
 7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 还必须有稳定 `nodeId`。
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。
+9. OCR 路径必须显式写 `ocrMode`：`clickText` / `when.text` 写 `A` `B` `D`，`extract.mode=ocr` 写 `A` `B` `C` `D`。节点文字不要写。
 
 ## 场景路由（先匹配意图，再读最少文件）
 
@@ -102,7 +103,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
 - [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复
 - [ ] tool.py pack ./task_bundle -o ./task_bundle.zip
-- [ ] 告诉用户：明文 zip 已生成；列出人工复查项（登录、验证码、随机弹窗、找图、节点）。App 导入界面尚未接入
+- [ ] 告诉用户：明文 zip 已生成，可在 App「工具 → 任务包导入」安装；列出人工复查项（登录、验证码、随机弹窗、找图、节点）
 ```
 
 Cloud Agent、远程 SSH 会话通常接不到本机 USB。没有 adb 设备时只做离线起草、`validate`、`pack`，并明确告诉用户采集要在已连手机的本机 Agent 上做。

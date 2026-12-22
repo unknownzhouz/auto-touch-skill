@@ -18,7 +18,8 @@
 14. dump 为空不要硬写节点动作。
 15. `protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。
 16. `inputText` 的 `text` 与 `textGroup` 只能二选一。
-17. `when` 只用 `all` / `any`。
+17. `when` 只用 `all` / `any`。条件省略 `checkCount` 只查 1 次；图条件 `matchIndex` 不要写 `-1`。
+22. OCR 路径必须显式写 `ocrMode`。`clickText` / `when.text` 写 `A` `B` `D`；只有 `extract.mode=ocr` 可写 `C`。节点文字不要写 `ocrMode`。
 18. 写入前先读 [constraints.md](constraints.md)。
 19. 模板必须是真实 PNG；假 png、超过 8MB 或边长超过 4096 会被拒绝。
 20. `taskName` 不要写路径分隔符。

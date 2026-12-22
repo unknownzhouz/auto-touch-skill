@@ -13,6 +13,7 @@
       "name": "点击登录",
       "text": "登录",
       "source": "ocr",
+      "ocrMode": "A",
       "matchMode": "contains",
       "checkCount": 5,
       "checkIntervalMs": 400,

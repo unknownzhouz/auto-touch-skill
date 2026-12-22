@@ -7,7 +7,7 @@
     {
       "name": "auto-touch-skill",
       "source": ".",
-      "description": "Generate plaintext AutoTouch task bundles from authorized Android capture."
+      "description": "根据授权 Android 采集生成 AutoTouch 明文任务包。Generate plaintext AutoTouch task bundles from authorized Android capture."
     }
   ]
 }

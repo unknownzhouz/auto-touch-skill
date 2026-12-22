@@ -19,7 +19,7 @@
 | 现象 | 优先改法 |
 |------|----------|
 | 找图失败 | 重裁模板、放宽 `searchRegion`、略降 `threshold`、加大 `checkCount` |
-| 找字失败 | 改 `matchMode`、换 `source`（ocr↔node）、加大重试 |
+| 找字失败 | 改 `matchMode`、换 `source`（ocr↔node）、换 `ocrMode`、加大重试 |
 | 找不到节点 | 重新 dump；补 `nodeId` / `nodeDepth`；或按定位页降级 |
 | 点了没反应 | `clickMode` 在 `gesture` / `node` 间切换；或改定位方式 |
 | 坐标偏移 | 核对 `resolution` 是否仍是采集分辨率；方向变化则重采 |

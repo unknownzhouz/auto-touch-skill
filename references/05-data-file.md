@@ -35,6 +35,7 @@
 | `mode` | 是 | `ocr` \| `node` \| `fixed` |
 | `saveTo` | 是 | 已声明变量 |
 | `searchRegion` | 否 | `ocr` 时限制区域 |
+| `ocrMode` | `mode=ocr` 时必填 | 仅 `mode=ocr`。必须显式写 `A` `B` `C` `D`。`C` 需要本机已下载模型 C，否则运行会失败 |
 | `text` | `mode=fixed` 必填 | 写入固定文字 |
 | `packageName` `nodeClass` `nodeId` `nodeDepth` | `mode=node` 必填 | 先 dump。引擎只按包名、类名、深度、`nodeId` 提取，不能写 `nodeText` / `nodeDesc` |
 | `nodeIndex` | 否 | 省略或 `0` 表示第一个；`-1` 最后一个；`≥ 1` 第 N 个 |

@@ -1334,6 +1334,14 @@
         "searchRegion": {
           "$ref": "#/$defs/region"
         },
+        "ocrMode": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "D"
+          ]
+        },
         "checkCount": {
           "type": "integer",
           "minimum": 1
@@ -1346,7 +1354,33 @@
         "duration": {
           "$ref": "#/$defs/durationMs"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "node"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "ocrMode"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "ocrMode"
+            ]
+          }
+        }
+      ]
     },
     "actionClickColor": {
       "type": "object",
@@ -1962,8 +1996,43 @@
         "nodeIndex": {
           "type": "integer",
           "minimum": -1
+        },
+        "ocrMode": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "ocr"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "ocrMode"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "ocrMode"
+              ]
+            }
+          }
+        }
+      ]
     },
     "actionHttp": {
       "type": "object",

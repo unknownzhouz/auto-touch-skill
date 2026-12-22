@@ -48,6 +48,7 @@ class ValidateExamplesTest(unittest.TestCase):
             "area-continue",
             "http-extract",
             "extract-node",
+            "extract-ocr",
             "device-ops",
         ):
             with self.subTest(name=name):
@@ -545,7 +546,7 @@ class ToolingTest(unittest.TestCase):
         proc = run_tool("doctor")
         payload = json.loads(proc.stdout)
         self.assertIn("skillVersion", payload)
-        self.assertEqual(payload["skillVersion"], "1.6.0")
+        self.assertEqual(payload["skillVersion"], "1.0.0")
         self.assertIn("python", payload)
         self.assertIn("offlineReady", payload)
         self.assertTrue(payload["skillFiles"]["skillMd"])
@@ -578,6 +579,139 @@ class ToolingTest(unittest.TestCase):
             again = tool.sync_bundle_resolution(bundle, 720, 1600)
             self.assertFalse(again["rewritten"])
             self.assertEqual(tool.find_bundle_root(bundle / ".capture" / "screen.png"), bundle)
+
+    def test_when_retry_and_match_index_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "when-check", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["when"]["items"][0]["matchIndex"] = -1
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_when_image_last_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-image-template", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["when"] = {
+                "match": "all",
+                "items": [
+                    {
+                        "type": "image",
+                        "imagePath": "images/act_target.png",
+                        "matchIndex": -1,
+                    }
+                ],
+            }
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("when.image matchIndex cannot be -1", proc.stdout)
+
+    def test_reject_when_color_match_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "when-check", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["when"]["items"][0] = {
+                "type": "color",
+                "color": "#22AA66",
+                "x": 120,
+                "y": 340,
+                "matchIndex": 1,
+            }
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("unknown fields", proc.stdout)
+
+    def test_ocr_mode_on_extract_and_click_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "extract-ocr", bundle)
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["ocrMode"] = "C"
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-text", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["ocrMode"] = "B"
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_click_text_ocr_mode_c(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-text", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["ocrMode"] = "C"
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("ocrMode", proc.stdout)
+
+    def test_reject_missing_ocr_mode_on_ocr_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-text", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0].pop("ocrMode", None)
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("ocrMode", proc.stdout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "when-check", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["when"]["items"][0].pop("ocrMode", None)
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("ocrMode required", proc.stdout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "extract-ocr", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0].pop("ocrMode", None)
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("ocrMode", proc.stdout)
+
+    def test_reject_ocr_mode_on_node_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-text", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["source"] = "node"
+            data["items"][0]["ocrMode"] = "A"
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("ocrMode only allowed", proc.stdout)
+
+    def test_reject_when_check_count_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "when-check", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["when"]["items"][0]["checkCount"] = 0
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("checkCount", proc.stdout)
 
     def test_patch_merge_and_delete(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
