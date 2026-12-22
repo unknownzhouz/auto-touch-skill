@@ -41,7 +41,7 @@ task_bundle/
 | `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |
 | `resolution` | object | 必填；`{ width, height }` 像素，须与 manifest 一致 |
 | `dpi` | number | 可选 |
-| `variables` | array | 可选；`{ id: var_*, type: text\|number, name?, value?, scope? }`。`scope` 省略为 `job`；仅用户明确要求时写 `global`。字符串插值写 `@{name}`，见 [05-data-file.md](05-data-file.md) |
+| `variables` | array | 可选；`{ id: var_*, type, name?, scope? }`。`type` 为 `text` `number` `position` `area` `picture` `textArray` `numberArray` `time` `timeNow`。按用途选类型，见 [05-data-file.md](05-data-file.md)。`scope` 省略为 `job`；仅用户明确要求时写 `global`。字符串插值写 `@{name}` |
 | `textGroups` | array | 可选；`{ id: tg_*, file: files/..., name? }` |
 | `items` | array | 顶层节点列表 |
 

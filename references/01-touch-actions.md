@@ -7,14 +7,16 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `x`, `y` | 是 | 像素 |
+| `x`, `y` | 与 `varId` 二选一 | 像素 |
+| `varId` | 与 `x`,`y` 二选一 | 已声明的 `position` 变量。导入后走坐标变量模式 |
 | `duration` | 否 | 按下 ms；number 或 `[min,max]`。`>500` 可表示长按 |
 
 ## clickContinue
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `x`, `y` | 是 | 像素 |
+| `x`, `y` | 与 `varId` 二选一 | 像素 |
+| `varId` | 与 `x`,`y` 二选一 | 已声明的 `position` 变量 |
 | `clickCount` | 是 | 连续次数 `1 ~ 1000` |
 | `intervalMs` | 否 | 两次点击间隔 `1 ~ 60000`；默认按 100 理解 |
 | `duration` | 否 | 单次按下时长；**必须小于**间隔，建议 `80` |
@@ -34,7 +36,8 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `region` | 是 | `[left,top,right,bottom]` |
+| `region` | 与 `varId` 二选一 | `[left,top,right,bottom]` |
+| `varId` | 与 `region` 二选一 | 已声明的 `area` 变量。导入后 `areaMode` 走变量 |
 | `clickCount` | 是 | 随机点击次数 `1 ~ 1000` |
 | `intervalMs` / `duration` | 否 | 间隔 / 按下时长；按下必须小于间隔 |
 
@@ -42,7 +45,10 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `startX`, `startY`, `endX`, `endY` | 是 | 像素 |
+| `startX`, `startY` | 与 `startVarId` 二选一 | 起点像素 |
+| `startVarId` | 与起点坐标二选一 | 已声明的 `position` 变量 |
+| `endX`, `endY` | 与 `endVarId` 二选一 | 终点像素 |
+| `endVarId` | 与终点坐标二选一 | 已声明的 `position` 变量 |
 | `duration` | 否 | 滑动过程时长 ms，`1 ~ 60000`；起点终点不能相同 |
 | `startHoldMs` / `endHoldMs` | 否 | 起点/终点按住 |
 

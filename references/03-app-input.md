@@ -16,7 +16,8 @@
 |------|------|------|
 | `text` | 与 `textGroup` / `varId` 三选一 | 固定文案；可写 `@{变量名}` |
 | `textGroup` | 与 `text` / `varId` 三选一 | 已在 `script.textGroups` 声明的 `tg_*` |
-| `varId` | 与 `text` / `textGroup` 三选一 | 已声明的 `var_*`。导入后走变量输入，不再插值 |
+| `varId` | 与 `text` / `textGroup` 三选一 | 已声明的 `text` `number` `textArray` `numberArray`。导入后走变量输入，不再插值 |
+| `arrayIndex` / `arrayIndexVar` | 数组时 | 取第几个元素。二者只写一种。省略 `arrayIndex` 按 `1` |
 | `replace` | 否 | 默认覆盖；`false` 追加 |
 
 ## key
@@ -36,7 +37,7 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `url` | 与 `varId` 二选一 | 必须以 `http://` 或 `https://` 开头。这里不会替换 `@{变量名}` |
-| `varId` | 与 `url` 二选一 | 已声明的 text 变量。导入后按变量打开网页 |
+| `varId` | 与 `url` 二选一 | 已声明的 `text` 或数组变量。数组时再写 `arrayIndex` 或 `arrayIndexVar`。导入后按变量打开网页 |
 
 ## openWeMiniApp
 

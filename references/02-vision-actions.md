@@ -7,8 +7,10 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `imagePath` | 是 | `images/xxx.png` 小图模板；用 crop 返回值 |
-| `searchRegion` | 否 | `[left,top,right,bottom]`；优先用 crop 返回值 |
+| `imagePath` | 与 `varId` 二选一 | `images/xxx.png` 小图模板；用 crop 返回值 |
+| `varId` | 与 `imagePath` 二选一 | 已声明的 `picture` 变量。导入后 `imageType` 走变量 |
+| `searchRegion` | 与 `searchRegionVar` 二选一 | `[left,top,right,bottom]`；优先用 crop 返回值 |
+| `searchRegionVar` | 与 `searchRegion` 二选一 | 已声明的 `area` 变量 |
 | `threshold` | 否 | `0.5`~`0.99`，建议 `0.85` |
 | `checkCount` / `checkIntervalMs` | 否 | 重复检测 |
 | `duration` | 否 | 找到后按下时长；若填写必须 `< 100`，建议 `80` |
@@ -18,11 +20,11 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `text` | 与 `varId` 二选一 | 目标文字；多关键词用 `@@`。可写 `@{变量名}` |
-| `varId` | 与 `text` 二选一 | 已声明变量。导入后按变量取值匹配；仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
+| `varId` | 与 `text` 二选一 | 已声明的 `text` 或 `number`。导入后按变量取值匹配；仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
 | `source` | 否 | `ocr`（默认）或 `node`。写了 `varId` 时不要写 `node` |
 | `matchMode` | 否 | `contains`（默认）\| `exact` \| `similar` |
 | `matchIndex` | 否 | 第几个；默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。也可写整数 number 变量 `"var_*"` |
-| `searchRegion` | 否 | 限制查找范围 |
+| `searchRegion` / `searchRegionVar` | 否 | 限制查找范围，二者只写一种。变量必须是 `area` |
 | `ocrMode` | OCR 时必填 | 仅 `source: "ocr"`（默认）可写。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
@@ -34,7 +36,7 @@
 |------|------|------|
 | `color` | 是 | `#RRGGBB`，用 `tool.py color` 读取 |
 | `threshold` | 否 | `0.5`~`0.99`；省略时导入按 `0.95` |
-| `searchRegion` | 否 | 查找区域 |
+| `searchRegion` / `searchRegionVar` | 否 | 查找区域，二者只写一种。变量必须是 `area` |
 | `x`, `y` | 否 | 指定点取色；必须成对出现 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
@@ -53,7 +55,7 @@
 | `textMatch` | 否 | `exact`（默认）\| `contains` |
 | `nodeIndex` | 否 | 第几个；默认 `1`。`0` 也是第一个，`-1` 最后一个。也可写整数 number 变量 `"var_*"` |
 | `clickMode` | 否 | `gesture`（默认）\| `node` |
-| `searchRegion` | 否 | 限制查找范围 |
+| `searchRegion` / `searchRegionVar` | 否 | 限制查找范围，二者只写一种。变量必须是 `area` |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
 `nodeId` / `nodeText` / `nodeDesc` 至少填一个。优先粘贴 dump 输出的 `clickNodeDraft`。

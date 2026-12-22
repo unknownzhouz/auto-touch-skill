@@ -54,7 +54,8 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。
 9. OCR 路径必须显式写 `ocrMode`：`clickText` / `when.text` 写 `A` `B` `D`，包括使用 `varId` 时；`extract.mode=ocr` 写 `A` `B` `C` `D`。节点文字不要写。
 10. 变量默认关联当前任务。用户明确要求全局变量时，才在该变量上写 `"scope": "global"`。
-11. 结构绑定用 `var_*`；字符串插值用 `@{变量名}`。同一字段若有固定/随机/变量多种类型，只写一种，见 [05-data-file.md](references/05-data-file.md)。
+11. 新建变量必须按用途选类型。延时、循环、序号、滚动行只能建整数 `number`，不能建 `text`。坐标用 `position`，区域用 `area`，图片模板用 `picture`，数组和时间按用途建，见 [05-data-file.md](references/05-data-file.md)。
+12. 结构绑定用 `var_*`；字符串插值用 `@{变量名}`。同一字段若有固定/随机/变量多种类型，只写一种，导入时按写出形态切运行时模式，见 [05-data-file.md](references/05-data-file.md)。
 
 ## 场景路由（先匹配意图，再读最少文件）
 

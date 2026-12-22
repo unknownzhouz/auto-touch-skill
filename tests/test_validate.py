@@ -534,6 +534,169 @@ class ValidateNegativeTest(unittest.TestCase):
         self._use_protocol_11(data)
         self.assertIn("integer number variable", self._assert_fail())
 
+    def test_reject_text_var_for_delay(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_wait", "name": "等待", "type": "text", "value": "800"}]
+        data["items"][1]["delayMs"] = "var_wait"
+        self._use_protocol_11(data)
+        self.assertIn("must be number variable", self._assert_fail())
+
+    def test_reject_text_var_for_loop_and_index(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_times", "name": "次数", "type": "text", "value": "2"},
+            {"id": "var_idx", "name": "序号", "type": "text", "value": "1"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "clickText",
+            "text": "登录",
+            "ocrMode": "A",
+            "loop": {"varId": "var_times"},
+            "matchIndex": "var_idx",
+        }
+        self._use_protocol_11(data)
+        fail = self._assert_fail()
+        self.assertIn("must be number variable", fail)
+
+    def test_reject_number_var_for_open_web(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_url", "name": "网址", "type": "number", "value": 1}]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "openWeb",
+            "varId": "var_url",
+        }
+        self._use_protocol_11(data)
+        fail = self._assert_fail()
+        self.assertIn("must be", fail)
+        self.assertIn("text", fail)
+
+    def test_accept_native_variable_modes(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_tap", "name": "点击点", "type": "position", "x": 540, "y": 1200},
+            {"id": "var_box", "name": "搜索区", "type": "area", "region": [100, 200, 800, 900]},
+            {"id": "var_tpl", "name": "模板", "type": "picture"},
+            {"id": "var_words", "name": "词表", "type": "textArray", "items": ["登录", "签到"]},
+            {"id": "var_nums", "name": "数列", "type": "numberArray", "items": [1, 2]},
+            {"id": "var_due", "name": "截止", "type": "time", "value": "2026-12-22 09:00:00"},
+            {"id": "var_now", "name": "现在", "type": "timeNow"},
+            {"id": "var_idx", "name": "序号", "type": "number", "value": 1},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "click",
+            "varId": "var_tap",
+        }
+        data["items"].extend(
+            [
+                {
+                    "itemType": "action",
+                    "id": "act_area",
+                    "actionType": "clickAreaRandom",
+                    "varId": "var_box",
+                    "clickCount": 2,
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_img",
+                    "actionType": "clickImage",
+                    "varId": "var_tpl",
+                    "searchRegionVar": "var_box",
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_input",
+                    "actionType": "inputText",
+                    "varId": "var_words",
+                    "arrayIndexVar": "var_idx",
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_pos",
+                    "actionType": "variable",
+                    "varId": "var_tap",
+                    "op": "judge",
+                    "searchRegion": [0, 0, 1080, 800],
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_pic",
+                    "actionType": "variable",
+                    "varId": "var_tpl",
+                    "op": "capture",
+                    "searchRegionVar": "var_box",
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_time",
+                    "actionType": "variable",
+                    "varId": "var_due",
+                    "op": "judge",
+                    "judge": "lt",
+                    "targetVarId": "var_now",
+                },
+                {
+                    "itemType": "action",
+                    "id": "act_arr",
+                    "actionType": "variable",
+                    "varId": "var_words",
+                    "op": "append",
+                    "value": "首页",
+                },
+            ]
+        )
+        self._use_protocol_11(data)
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_click_bound_to_text_variable(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_tap", "name": "点", "type": "text", "value": "540,1200"}]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "click",
+            "varId": "var_tap",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("must be position variable", self._assert_fail())
+
+    def test_reject_click_mixed_point_and_var(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_tap", "name": "点", "type": "position", "x": 10, "y": 20}]
+        data["items"][1]["varId"] = "var_tap"
+        self._use_protocol_11(data)
+        self.assertIn("use only one of x,y or varId", self._assert_fail())
+
+    def test_reject_position_judge_with_area_var(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_tap", "name": "点", "type": "position", "x": 10, "y": 20},
+            {"id": "var_box", "name": "区", "type": "area", "region": [0, 0, 100, 100]},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "variable",
+            "varId": "var_tap",
+            "op": "judge",
+            "searchRegionVar": "var_box",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("position judge only supports fixed searchRegion", self._assert_fail())
+
+    def test_reject_delay_text_and_time_now_value(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_now", "name": "现在", "type": "timeNow", "value": "09:00:00"}]
+        self._use_protocol_11(data)
+        self.assertIn("timeNow must not write value", self._assert_fail())
+
 
 class ValidateClickNodeTest(unittest.TestCase):
     def setUp(self) -> None:

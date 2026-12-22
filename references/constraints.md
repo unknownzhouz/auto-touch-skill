@@ -57,13 +57,19 @@
 |----|------|
 | `inputText` | `text`、`textGroup`、`varId` 只能写一个 |
 | `clickText` / `when.text` | `text` 与 `varId` 只能写一个 |
-| `openWeb` | `url` 与 `varId` 只能写一个；`varId` 必须是 text 变量 |
+| `openWeb` | `url` 与 `varId` 只能写一个；`varId` 必须是 `text` 或数组。数组再写 `arrayIndex` 或 `arrayIndexVar` |
+| `click` / `clickContinue` | `x,y` 与 `varId` 只能写一种；`varId` 必须是 `position` |
+| `swipe` | 起点 `startX,startY` 与 `startVarId`、终点 `endX,endY` 与 `endVarId` 各自只写一种 |
+| `clickImage` / `when.image` | `imagePath` 与 `varId` 只能写一种；`varId` 必须是 `picture` |
+| `searchRegion` / `searchRegionVar` | 只能写一种；变量必须是 `area` |
+| `clickAreaRandom` | `region` 与 `varId` 只能写一种；`varId` 必须是 `area` |
 | `scrollRow.row` / `varId` | `scrollType=row` 时二选一；`varId` 必须是整数 number |
 | `toast.durationMs` | `1 ~ 60000` |
 | `openWeb` / `http.url` | 必须以 `http://` 或 `https://` 开头 |
 | `volume.percent` | 整数 `0 ~ 100` |
 | `vibrate` | `durationMs 50~30000`，`count 1~100`，`intervalMs 1~60000` |
 | `variable` | `add`/`sub`/`mul`/`div` 只用于 `number`；`text` 的 `judge` 只用 `eq`/`ne`。四则 `value` 必须是数字；`div` 禁止 `0` |
+| `variables[].type` | 按用途创建：延时、循环、序号、滚动行、数组下标只能是整数 `number`；坐标/区域/图片/数组/时间按字段要求建对应类型。不要把延时变量建成 `text` |
 | `variables[].scope` | 省略或 `job`：关联当前任务。只有用户明确要求全局变量时才写 `global`。同一包内 `name` 不能重复 |
 | `@{变量名}` | 只能写在会插值的字符串字段；`name` 必须本包已声明。完整名单见 [05-data-file.md](05-data-file.md) |
 | `http` | GET 不能带 `body`。`headers` / `params` 的值只能是字符串、数字或布尔 |

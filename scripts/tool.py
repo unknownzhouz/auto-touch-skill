@@ -117,33 +117,49 @@ RETRY_KEYS = frozenset({"checkCount", "checkIntervalMs", "duration"})
 NODE_KEYS = frozenset(
     {"packageName", "nodeClass", "nodeId", "nodeText", "textMatch", "nodeDesc", "nodeDepth", "nodeIndex"}
 )
+SEARCH_REGION_KEYS = frozenset({"searchRegion", "searchRegionVar"})
+ARRAY_INDEX_KEYS = frozenset({"arrayIndex", "arrayIndexVar"})
+VAR_TYPES = frozenset(
+    {"text", "number", "position", "area", "picture", "textArray", "numberArray", "time", "timeNow"}
+)
+TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?|\d{2}:\d{2}:\d{2})$")
 ACTION_KEYS: dict[str, frozenset[str]] = {
     "empty": frozenset(),
-    "click": frozenset({"x", "y", "duration"}),
-    "swipe": frozenset({"startX", "startY", "endX", "endY", "duration", "startHoldMs", "endHoldMs"}),
+    "click": frozenset({"x", "y", "varId", "duration"}),
+    "swipe": frozenset({"startX", "startY", "endX", "endY", "startVarId", "endVarId", "duration", "startHoldMs", "endHoldMs"}),
     "gesture": frozenset({"points", "duration", "reverse"}),
-    "inputText": frozenset({"text", "textGroup", "varId", "replace"}),
+    "inputText": frozenset({"text", "textGroup", "varId", "replace"}) | ARRAY_INDEX_KEYS,
     "openApp": frozenset({"packageName", "appName"}),
     "closeApp": frozenset({"packageName", "appName"}),
     "key": frozenset({"keyCode"}),
     "toast": frozenset({"text", "durationMs", "waitFinish"}),
-    "clickImage": frozenset({"imagePath", "searchRegion", "threshold"}) | RETRY_KEYS,
-    "clickContinue": frozenset({"x", "y", "clickCount", "intervalMs", "duration"}),
+    "clickImage": frozenset({"imagePath", "varId", "threshold"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
+    "clickContinue": frozenset({"x", "y", "varId", "clickCount", "intervalMs", "duration"}),
     "clickArea": frozenset({"region", "stepX", "stepY", "intervalMs", "duration"}),
-    "clickAreaRandom": frozenset({"region", "clickCount", "intervalMs", "duration"}),
+    "clickAreaRandom": frozenset({"region", "varId", "clickCount", "intervalMs", "duration"}),
     "gestureMulti": frozenset({"fingers"}),
-    "clickText": frozenset({"text", "varId", "source", "matchMode", "matchIndex", "searchRegion", "ocrMode"}) | RETRY_KEYS,
-    "clickColor": frozenset({"color", "threshold", "searchRegion", "x", "y"}) | RETRY_KEYS,
-    "clickNode": NODE_KEYS | frozenset({"clickMode", "searchRegion"}) | RETRY_KEYS,
+    "clickText": frozenset({"text", "varId", "source", "matchMode", "matchIndex", "ocrMode"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
+    "clickColor": frozenset({"color", "threshold", "x", "y"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
+    "clickNode": NODE_KEYS | frozenset({"clickMode"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
     "scrollRow": frozenset(
         {"packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex", "scrollType", "direction", "row", "varId", "scrollInterval"}
     ),
-    "openWeb": frozenset({"url", "varId"}),
+    "openWeb": frozenset({"url", "varId"}) | ARRAY_INDEX_KEYS,
     "openWeMiniApp": frozenset({"appId", "appName"}),
     "volume": frozenset({"mode", "percent"}),
     "vibrate": frozenset({"durationMs", "count", "intervalMs"}),
-    "variable": frozenset({"varId", "op", "value", "judge"}),
-    "extract": frozenset({"mode", "text", "searchRegion", "saveTo", "packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex", "ocrMode"}),
+    "variable": frozenset(
+        {
+            "varId", "op", "value", "judge", "region", "searchRegion", "searchRegionVar",
+            "imagePath", "targetVarId", "arrayIndex", "arrayIndexVar",
+        }
+    ),
+    "extract": frozenset(
+        {
+            "mode", "text", "saveTo", "packageName", "nodeClass", "nodeId", "nodeDepth",
+            "nodeIndex", "ocrMode", "timeFormat",
+        }
+    ) | SEARCH_REGION_KEYS | ARRAY_INDEX_KEYS,
     "http": frozenset({"method", "url", "headers", "params", "body", "contentType", "saveTo", "timeoutMs"}),
     "script": frozenset({"code", "scriptPath", "timeoutMs"}),
 }
@@ -399,6 +415,7 @@ def _check_declared_var(
     declared_vars: dict[str, str],
     issues: list[dict[str, str]],
     expect: str | None = None,
+    allowed: set[str] | frozenset[str] | None = None,
 ) -> bool:
     if not _is_var_id(var_id):
         issues.append(_err(f"{label}: invalid var id {var_id!r}"))
@@ -406,10 +423,101 @@ def _check_declared_var(
     if var_id not in declared_vars:
         issues.append(_err(f"{label}: dangling variable {var_id}"))
         return False
-    if expect and declared_vars[var_id] != expect:
+    actual = declared_vars[var_id]
+    if expect and actual != expect:
         issues.append(_err(f"{label}: {var_id} must be {expect} variable"))
         return False
+    if allowed and actual not in allowed:
+        issues.append(_err(f"{label}: {var_id} must be {'|'.join(sorted(allowed))} variable"))
+        return False
     return True
+
+
+def _is_time_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(TIME_RE.match(value.strip()))
+
+
+def _check_point_value(value: Any, width: int, height: int, label: str, issues: list[dict[str, str]]) -> None:
+    if not isinstance(value, list) or len(value) != 2 or not _is_number(value[0]) or not _is_number(value[1]):
+        issues.append(_err(f"{label} must be [x,y] pixels"))
+        return
+    _xy_in_screen(value[0], value[1], width, height, label, issues)
+
+
+def _check_search_region(
+    node: dict[str, Any],
+    label: str,
+    width: int,
+    height: int,
+    declared_vars: dict[str, str],
+    issues: list[dict[str, str]],
+    required: bool = False,
+) -> None:
+    has_region = "searchRegion" in node
+    has_var = _is_var_id(node.get("searchRegionVar"))
+    if has_region and has_var:
+        issues.append(_err(f"{label}: use only one of searchRegion or searchRegionVar"))
+        return
+    if required and not has_region and not has_var:
+        issues.append(_err(f"{label}: searchRegion or searchRegionVar required"))
+        return
+    if has_region:
+        _check_region(node.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+    if "searchRegionVar" in node:
+        if not has_var:
+            issues.append(_err(f"{label}.searchRegionVar invalid: {node.get('searchRegionVar')!r}"))
+        else:
+            _check_declared_var(node.get("searchRegionVar"), f"{label}.searchRegionVar", declared_vars, issues, expect="area")
+
+
+def _check_image_or_var(
+    node: dict[str, Any],
+    label: str,
+    bundle: Path,
+    referenced_images: set[str],
+    declared_vars: dict[str, str],
+    issues: list[dict[str, str]],
+) -> None:
+    has_path = isinstance(node.get("imagePath"), str) and bool(node.get("imagePath"))
+    has_var = _is_var_id(node.get("varId"))
+    if has_path == has_var:
+        issues.append(_err(f"{label}: use only one of imagePath or varId"))
+        return
+    if has_var:
+        _check_declared_var(node.get("varId"), f"{label}.varId", declared_vars, issues, expect="picture")
+        return
+    image_path = node.get("imagePath")
+    if not isinstance(image_path, str) or not IMAGE_PATH_RE.match(image_path) or ".." in image_path:
+        issues.append(_err(f"{label}: bad imagePath"))
+        return
+    referenced_images.add(image_path)
+    if not (bundle / image_path).is_file():
+        issues.append(_err(f"missing image file: {image_path}"))
+
+
+def _check_array_index(
+    node: dict[str, Any],
+    label: str,
+    declared_vars: dict[str, str],
+    declared_values: dict[str, Any],
+    issues: list[dict[str, str]],
+    needed: bool,
+) -> None:
+    has_idx = "arrayIndex" in node
+    has_var = "arrayIndexVar" in node
+    if not needed:
+        if has_idx or has_var:
+            issues.append(_err(f"{label}: arrayIndex/arrayIndexVar only when varId is an array"))
+        return
+    if has_idx and has_var:
+        issues.append(_err(f"{label}: use only one of arrayIndex or arrayIndexVar"))
+        return
+    if has_idx:
+        idx = node.get("arrayIndex")
+        if not isinstance(idx, int) or isinstance(idx, bool):
+            issues.append(_err(f"{label}.arrayIndex must be integer"))
+    if has_var:
+        _check_int_var(node.get("arrayIndexVar"), f"{label}.arrayIndexVar", declared_vars, declared_values, issues)
 
 
 def _check_int_var(
@@ -759,26 +867,19 @@ def _check_when(
         typ = item.get("type")
         if typ == "image":
             extra_i = sorted(
-                set(item) - {"type", "imagePath", "threshold", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs"}
+                set(item) - {"type", "imagePath", "varId", "threshold", "searchRegion", "searchRegionVar", "invert", "matchIndex", "checkCount", "checkIntervalMs"}
             )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
-            image_path = item.get("imagePath")
-            if not isinstance(image_path, str) or not IMAGE_PATH_RE.match(image_path):
-                issues.append(_err(f"{label}: bad imagePath"))
-            else:
-                referenced_images.add(image_path)
-                if not (bundle / image_path).is_file():
-                    issues.append(_err(f"missing image file: {image_path}"))
-            if "searchRegion" in item:
-                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            _check_image_or_var(item, label, bundle, referenced_images, declared_vars or {}, issues)
+            _check_search_region(item, label, width, height, declared_vars or {}, issues)
             if "matchIndex" in item:
                 _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues, declared_vars, declared_values)
                 if item.get("matchIndex") == -1:
                     issues.append(_err(f"{label}: when.image matchIndex cannot be -1"))
         elif typ == "text":
             extra_i = sorted(
-                set(item) - {"type", "text", "varId", "source", "matchMode", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
+                set(item) - {"type", "text", "varId", "source", "matchMode", "searchRegion", "searchRegionVar", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
             )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
@@ -787,7 +888,13 @@ def _check_when(
             if has_var == has_text:
                 issues.append(_err(f"{label}: use only one of text or varId"))
             if has_var:
-                _check_declared_var(item.get("varId"), f"{label}.varId", declared_vars or {}, issues)
+                _check_declared_var(
+                    item.get("varId"),
+                    f"{label}.varId",
+                    declared_vars or {},
+                    issues,
+                    allowed={"text", "number", "textArray", "numberArray"},
+                )
                 if "source" in item and item.get("source") != "ocr":
                     issues.append(_err(f"{label}: varId still uses OCR; do not write source=node"))
             else:
@@ -796,8 +903,7 @@ def _check_when(
                 issues.append(_err(f"{label}.source must be ocr|node"))
             if item.get("matchMode") not in (None, "exact", "contains", "similar"):
                 issues.append(_err(f"{label}.matchMode must be exact|contains|similar"))
-            if "searchRegion" in item:
-                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            _check_search_region(item, label, width, height, declared_vars or {}, issues)
             if "matchIndex" in item:
                 _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues, declared_vars, declared_values)
             _check_ocr_mode(
@@ -809,7 +915,7 @@ def _check_when(
             )
         elif typ == "color":
             extra_i = sorted(
-                set(item) - {"type", "color", "threshold", "searchRegion", "x", "y", "invert", "checkCount", "checkIntervalMs"}
+                set(item) - {"type", "color", "threshold", "searchRegion", "searchRegionVar", "x", "y", "invert", "checkCount", "checkIntervalMs"}
             )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
@@ -820,8 +926,7 @@ def _check_when(
                     issues.append(_err(f"{label}: x and y must be set together"))
                 else:
                     _xy_in_screen(item.get("x"), item.get("y"), width, height, label, issues)
-            if "searchRegion" in item:
-                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            _check_search_region(item, label, width, height, declared_vars or {}, issues)
         elif typ == "node":
             extra_i = sorted(
                 set(item)
@@ -836,6 +941,7 @@ def _check_when(
                     "nodeDepth",
                     "nodeIndex",
                     "searchRegion",
+                    "searchRegionVar",
                     "invert",
                     "checkCount",
                     "checkIntervalMs",
@@ -860,8 +966,7 @@ def _check_when(
                 issues.append(_err(f"{label}: node condition requires nodeDepth from dump (root=1)"))
             if item.get("nodeText") and item.get("nodeDesc"):
                 issues.append(_warn(f"{label}: nodeText and nodeDesc are exclusive; nodeText wins"))
-            if "searchRegion" in item:
-                _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
+            _check_search_region(item, label, width, height, declared_vars or {}, issues)
         else:
             issues.append(_err(f"{label}.type must be image|text|color|node"))
         if typ in ("image", "text", "color", "node"):
@@ -1228,6 +1333,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     declared_vars: dict[str, str] = {}
     declared_var_values: dict[str, Any] = {}
     declared_var_names: set[str] = set()
+    referenced_images: set[str] = set()
     variables = script.get("variables")
     if variables is not None:
         if not isinstance(variables, list):
@@ -1237,7 +1343,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 if not isinstance(var, dict):
                     issues.append(_err(f"variables[{idx}] must be object"))
                     continue
-                extra = sorted(set(var) - {"id", "name", "type", "value", "scope"})
+                extra = sorted(set(var) - {"id", "name", "type", "value", "scope", "x", "y", "region", "imagePath", "items"})
                 if extra:
                     issues.append(_err(f"variables[{idx}] unknown fields {extra}"))
                 vid = var.get("id")
@@ -1246,16 +1352,53 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     continue
                 if vid in declared_vars:
                     issues.append(_err(f"duplicate variable id: {vid}"))
-                if var.get("type") not in ("text", "number"):
-                    issues.append(_err(f"{vid}.type must be text|number"))
+                vtype = var.get("type")
+                if vtype not in VAR_TYPES:
+                    issues.append(_err(f"{vid}.type must be text|number|position|area|picture|textArray|numberArray|time|timeNow"))
                 else:
-                    declared_vars[vid] = str(var.get("type"))
+                    declared_vars[vid] = str(vtype)
                     if "value" in var:
                         declared_var_values[vid] = var.get("value")
-                if var.get("type") == "number" and "value" in var and not _is_number(var.get("value")):
+                if vtype == "number" and "value" in var and not _is_number(var.get("value")):
                     issues.append(_err(f"{vid}.value must be a JSON number when type=number"))
-                elif var.get("type") == "text" and "value" in var and not isinstance(var.get("value"), str):
+                elif vtype == "text" and "value" in var and not isinstance(var.get("value"), str):
                     issues.append(_err(f"{vid}.value must be string when type=text"))
+                elif vtype == "position":
+                    has_xy = "x" in var or "y" in var
+                    has_region = "region" in var
+                    if has_xy == has_region:
+                        issues.append(_err(f"{vid}: position use only one of x+y or region"))
+                    elif has_xy:
+                        if "x" not in var or "y" not in var:
+                            issues.append(_err(f"{vid}: position x and y must appear together"))
+                        else:
+                            _xy_in_screen(var.get("x"), var.get("y"), width, height, vid, issues)
+                    else:
+                        _check_region(var.get("region"), width, height, f"{vid}.region", issues)
+                elif vtype == "area":
+                    _check_region(var.get("region"), width, height, f"{vid}.region", issues)
+                elif vtype == "picture":
+                    if "imagePath" in var:
+                        image_path = var.get("imagePath")
+                        if not isinstance(image_path, str) or not IMAGE_PATH_RE.match(image_path) or ".." in image_path:
+                            issues.append(_err(f"{vid}: bad imagePath"))
+                        else:
+                            referenced_images.add(image_path)
+                            if not (bundle / image_path).is_file():
+                                issues.append(_err(f"missing image file: {image_path}"))
+                elif vtype == "textArray":
+                    var_items = var.get("items", [])
+                    if not isinstance(var_items, list) or any(not isinstance(item, str) for item in var_items):
+                        issues.append(_err(f"{vid}.items must be string array"))
+                elif vtype == "numberArray":
+                    var_items = var.get("items", [])
+                    if not isinstance(var_items, list) or any(not _is_number(item) for item in var_items):
+                        issues.append(_err(f"{vid}.items must be number array"))
+                elif vtype == "time":
+                    if not _is_time_text(var.get("value")):
+                        issues.append(_err(f"{vid}.value must be yyyy-MM-dd HH:mm:ss, yyyy-MM-dd, or HH:mm:ss"))
+                elif vtype == "timeNow" and "value" in var:
+                    issues.append(_err(f"{vid}: timeNow must not write value"))
                 if "scope" in var and var.get("scope") not in ("job", "global"):
                     issues.append(_err(f"{vid}.scope must be job|global"))
                 name = var.get("name")
@@ -1300,7 +1443,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     if len(nodes) > MAX_ITEMS:
         issues.append(_err(f"script node count must be <= {MAX_ITEMS}"))
     ids: set[str] = set()
-    referenced_images: set[str] = set()
     script_files: set[str] = set()
 
     for node, in_group in nodes:
@@ -1408,24 +1550,44 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             issues.append(_err(f"{nid}: action node should not have actions"))
 
         if action_type == "click":
-            if "x" not in node or "y" not in node:
+            has_var = _is_var_id(node.get("varId"))
+            has_xy = "x" in node or "y" in node
+            if has_var == has_xy:
+                issues.append(_err(f"{nid}: click use only one of x,y or varId"))
+            elif has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="position")
+            elif "x" not in node or "y" not in node:
                 issues.append(_err(f"{nid}: click requires x,y"))
             else:
                 _xy_in_screen(node.get("x"), node.get("y"), width, height, f"{nid}.click", issues)
             if "duration" in node:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
         elif action_type == "swipe":
-            for key in ("startX", "startY", "endX", "endY"):
-                if key not in node:
-                    issues.append(_err(f"{nid}: swipe requires {key}"))
-            if all(k in node for k in ("startX", "startY", "endX", "endY")):
+            start_var = _is_var_id(node.get("startVarId"))
+            end_var = _is_var_id(node.get("endVarId"))
+            start_xy = "startX" in node or "startY" in node
+            end_xy = "endX" in node or "endY" in node
+            if start_var == start_xy:
+                issues.append(_err(f"{nid}: swipe start use only one of startX,startY or startVarId"))
+            elif start_var:
+                _check_declared_var(node.get("startVarId"), f"{nid}.startVarId", declared_vars, issues, expect="position")
+            elif "startX" not in node or "startY" not in node:
+                issues.append(_err(f"{nid}: swipe requires startX,startY"))
+            else:
                 _xy_in_screen(node.get("startX"), node.get("startY"), width, height, f"{nid}.start", issues)
+            if end_var == end_xy:
+                issues.append(_err(f"{nid}: swipe end use only one of endX,endY or endVarId"))
+            elif end_var:
+                _check_declared_var(node.get("endVarId"), f"{nid}.endVarId", declared_vars, issues, expect="position")
+            elif "endX" not in node or "endY" not in node:
+                issues.append(_err(f"{nid}: swipe requires endX,endY"))
+            else:
                 _xy_in_screen(node.get("endX"), node.get("endY"), width, height, f"{nid}.end", issues)
             if "duration" in node and (not _is_number(node["duration"]) or node["duration"] < 1):
                 issues.append(_err(f"{nid}.duration must be number >= 1"))
             elif "duration" in node and node["duration"] > MAX_GESTURE_MS:
                 issues.append(_err(f"{nid}.duration must be <= {MAX_GESTURE_MS}"))
-            if all(k in node for k in ("startX", "startY", "endX", "endY")):
+            if not start_var and not end_var and all(k in node for k in ("startX", "startY", "endX", "endY")):
                 if node.get("startX") == node.get("endX") and node.get("startY") == node.get("endY"):
                     issues.append(_err(f"{nid}: swipe start and end must differ"))
             for hold in ("startHoldMs", "endHoldMs"):
@@ -1463,9 +1625,25 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 if not isinstance(group_id, str) or group_id not in declared_groups:
                     issues.append(_err(f"{nid}.textGroup dangling: {group_id!r}"))
             if has_var:
-                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues)
+                _check_declared_var(
+                    node.get("varId"),
+                    f"{nid}.varId",
+                    declared_vars,
+                    issues,
+                    allowed={"text", "number", "textArray", "numberArray"},
+                )
+                _check_array_index(
+                    node,
+                    nid,
+                    declared_vars,
+                    declared_var_values,
+                    issues,
+                    needed=declared_vars.get(node.get("varId")) in {"textArray", "numberArray"},
+                )
             elif "varId" in node:
                 issues.append(_err(f"{nid}.varId invalid: {node.get('varId')!r}"))
+            else:
+                _check_array_index(node, nid, declared_vars, declared_var_values, issues, needed=False)
             if "replace" in node and not isinstance(node.get("replace"), bool):
                 issues.append(_err(f"{nid}.replace must be boolean"))
         elif action_type in ("openApp", "closeApp"):
@@ -1483,23 +1661,21 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if "waitFinish" in node and not isinstance(node.get("waitFinish"), bool):
                 issues.append(_err(f"{nid}.waitFinish must be boolean"))
         elif action_type == "clickImage":
-            image_path = node.get("imagePath")
-            if not isinstance(image_path, str) or not IMAGE_PATH_RE.match(image_path) or ".." in image_path:
-                issues.append(_err(f"{nid}: bad imagePath"))
-            else:
-                referenced_images.add(image_path)
-                img = bundle / image_path
-                if not img.is_file():
-                    issues.append(_err(f"missing image file: {image_path}"))
-            if "searchRegion" in node:
-                _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_image_or_var(node, nid, bundle, referenced_images, declared_vars, issues)
+            _check_search_region(node, nid, width, height, declared_vars, issues)
             if "threshold" in node:
                 thr = node.get("threshold")
                 if not _is_number(thr) or not (0.5 <= float(thr) <= 0.99):
                     issues.append(_err(f"{nid}.threshold must be 0.5~0.99"))
             _check_retry(node, nid, issues)
         elif action_type == "clickContinue":
-            if "x" not in node or "y" not in node:
+            has_var = _is_var_id(node.get("varId"))
+            has_xy = "x" in node or "y" in node
+            if has_var == has_xy:
+                issues.append(_err(f"{nid}: clickContinue use only one of x,y or varId"))
+            elif has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="position")
+            elif "x" not in node or "y" not in node:
                 issues.append(_err(f"{nid}: clickContinue requires x,y"))
             else:
                 _xy_in_screen(node.get("x"), node.get("y"), width, height, f"{nid}.clickContinue", issues)
@@ -1515,7 +1691,17 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
             _check_press_lt_interval(node.get("duration"), node.get("intervalMs"), nid, issues)
         elif action_type in ("clickArea", "clickAreaRandom"):
-            _check_region(node.get("region"), width, height, f"{nid}.region", issues)
+            if action_type == "clickAreaRandom":
+                has_var = _is_var_id(node.get("varId"))
+                has_region = "region" in node
+                if has_var == has_region:
+                    issues.append(_err(f"{nid}: clickAreaRandom use only one of region or varId"))
+                elif has_var:
+                    _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="area")
+                else:
+                    _check_region(node.get("region"), width, height, f"{nid}.region", issues)
+            else:
+                _check_region(node.get("region"), width, height, f"{nid}.region", issues)
             if action_type == "clickArea":
                 for key in ("stepX", "stepY"):
                     if key not in node:
@@ -1609,7 +1795,13 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if has_var == has_text:
                 issues.append(_err(f"{nid}: clickText use only one of text or varId"))
             if has_var:
-                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues)
+                _check_declared_var(
+                    node.get("varId"),
+                    f"{nid}.varId",
+                    declared_vars,
+                    issues,
+                    allowed={"text", "number"},
+                )
                 if "source" in node and node.get("source") != "ocr":
                     issues.append(_err(f"{nid}: clickText varId still uses OCR; do not write source=node"))
             elif node.get("source") not in (None, "ocr", "node"):
@@ -1618,8 +1810,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.matchMode must be exact|contains|similar"))
             if "matchIndex" in node:
                 _check_match_index(node.get("matchIndex"), f"{nid}.matchIndex", issues, declared_vars, declared_var_values)
-            if "searchRegion" in node:
-                _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_search_region(node, nid, width, height, declared_vars, issues)
             _check_ocr_mode(
                 node,
                 nid,
@@ -1631,8 +1822,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         elif action_type == "clickColor":
             if not isinstance(node.get("color"), str) or not COLOR_RE.match(node.get("color") or ""):
                 issues.append(_err(f"{nid}.color must be #RRGGBB"))
-            if "searchRegion" in node:
-                _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_search_region(node, nid, width, height, declared_vars, issues)
             if "x" in node or "y" in node:
                 if "x" not in node or "y" not in node:
                     issues.append(_err(f"{nid}: clickColor x and y must be set together"))
@@ -1664,8 +1854,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.textMatch must be exact|contains"))
             if node.get("clickMode") not in (None, "gesture", "node"):
                 issues.append(_err(f"{nid}.clickMode must be gesture|node"))
-            if "searchRegion" in node:
-                _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            _check_search_region(node, nid, width, height, declared_vars, issues)
             _check_retry(node, nid, issues)
         elif action_type == "scrollRow":
             _check_package_name(node.get("packageName"), nid, issues)
@@ -1701,9 +1890,24 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             if has_var == has_url:
                 issues.append(_err(f"{nid}: openWeb use only one of url or varId"))
             if has_var:
-                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="text")
+                _check_declared_var(
+                    node.get("varId"),
+                    f"{nid}.varId",
+                    declared_vars,
+                    issues,
+                    allowed={"text", "textArray", "numberArray"},
+                )
+                _check_array_index(
+                    node,
+                    nid,
+                    declared_vars,
+                    declared_var_values,
+                    issues,
+                    needed=declared_vars.get(node.get("varId")) in {"textArray", "numberArray"},
+                )
             elif has_url:
                 _check_http_url(node.get("url"), nid, issues)
+                _check_array_index(node, nid, declared_vars, declared_var_values, issues, needed=False)
             if has_url:
                 _check_no_var_interp(node.get("url"), f"{nid}.url", issues)
         elif action_type == "openWeMiniApp":
@@ -1725,29 +1929,103 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         elif action_type == "variable":
             var_id = node.get("varId")
             var_type = declared_vars.get(var_id) if isinstance(var_id, str) else None
+            op = node.get("op")
             if not isinstance(var_id, str) or var_type is None:
                 issues.append(_err(f"{nid}.varId dangling: {var_id!r}"))
-            if node.get("op") not in ("set", "add", "sub", "mul", "div", "judge"):
-                issues.append(_err(f"{nid}.op must be set|add|sub|mul|div|judge"))
-            if "value" not in node:
+            if op not in ("set", "add", "sub", "mul", "div", "judge", "append", "capture"):
+                issues.append(_err(f"{nid}.op must be set|add|sub|mul|div|judge|append|capture"))
+            if var_type in ("text", "number") and "value" not in node:
                 issues.append(_err(f"{nid}: variable requires value"))
-            if node.get("op") in ("add", "sub", "mul", "div"):
-                if var_type == "text":
-                    issues.append(_err(f"{nid}: {node.get('op')} only works on number variables"))
+            if op in ("add", "sub", "mul", "div"):
+                if var_type != "number":
+                    issues.append(_err(f"{nid}: {op} only works on number variables"))
                 if not _is_number(node.get("value")):
-                    issues.append(_err(f"{nid}: {node.get('op')} requires numeric value"))
-            if node.get("op") == "div" and _is_number(node.get("value")) and float(node.get("value")) == 0:
+                    issues.append(_err(f"{nid}: {op} requires numeric value"))
+            if op == "div" and _is_number(node.get("value")) and float(node.get("value")) == 0:
                 issues.append(_err(f"{nid}: division by zero"))
-            if node.get("op") == "set" and var_type == "number" and "value" in node and not _is_number(node.get("value")):
-                issues.append(_err(f"{nid}: set on number variable requires numeric value"))
-            if node.get("op") == "set" and var_type == "text" and "value" in node and not isinstance(node.get("value"), str):
-                issues.append(_err(f"{nid}: set on text variable requires string value"))
-            if node.get("op") == "judge":
+            if op == "append":
+                if var_type not in ("textArray", "numberArray"):
+                    issues.append(_err(f"{nid}: append only works on array variables"))
+                elif var_type == "textArray" and not isinstance(node.get("value"), str):
+                    issues.append(_err(f"{nid}: append on textArray requires string value"))
+                elif var_type == "numberArray" and not _is_number(node.get("value")):
+                    issues.append(_err(f"{nid}: append on numberArray requires numeric value"))
+            if op == "capture":
+                if var_type != "picture":
+                    issues.append(_err(f"{nid}: capture only works on picture variables"))
+                _check_search_region(node, nid, width, height, declared_vars, issues)
+            if op == "set":
+                if var_type == "number" and "value" in node and not _is_number(node.get("value")):
+                    issues.append(_err(f"{nid}: set on number variable requires numeric value"))
+                elif var_type == "text" and "value" in node and not isinstance(node.get("value"), str):
+                    issues.append(_err(f"{nid}: set on text variable requires string value"))
+                elif var_type == "position":
+                    _check_point_value(node.get("value"), width, height, f"{nid}.value", issues)
+                elif var_type == "area":
+                    _check_region(node.get("region"), width, height, f"{nid}.region", issues)
+                elif var_type == "time":
+                    if node.get("value") != "now" and not _is_time_text(node.get("value")):
+                        if _is_var_id(node.get("targetVarId")):
+                            _check_declared_var(
+                                node.get("targetVarId"),
+                                f"{nid}.targetVarId",
+                                declared_vars,
+                                issues,
+                                allowed={"time", "timeNow"},
+                            )
+                        else:
+                            issues.append(_err(f"{nid}: set on time variable requires time value, now, or targetVarId"))
+                elif var_type == "timeNow":
+                    issues.append(_err(f"{nid}: timeNow cannot be set"))
+                elif var_type == "picture":
+                    issues.append(_err(f"{nid}: picture set is not open; declare imagePath or use capture"))
+                elif var_type in ("textArray", "numberArray"):
+                    if var_type == "textArray" and not isinstance(node.get("value"), str):
+                        issues.append(_err(f"{nid}: set on textArray requires string value"))
+                    if var_type == "numberArray" and not _is_number(node.get("value")):
+                        issues.append(_err(f"{nid}: set on numberArray requires numeric value"))
+                    _check_array_index(node, nid, declared_vars, declared_var_values, issues, needed=True)
+            if op == "judge":
                 judge = node.get("judge")
                 if var_type == "number" and judge not in ("eq", "ne", "gt", "gte", "lt", "lte"):
                     issues.append(_err(f"{nid}.judge must be eq|ne|gt|gte|lt|lte"))
                 elif var_type == "text" and judge not in ("eq", "ne"):
                     issues.append(_err(f"{nid}.judge must be eq|ne for text variables"))
+                elif var_type == "position":
+                    if "searchRegionVar" in node:
+                        issues.append(_err(f"{nid}: position judge only supports fixed searchRegion"))
+                    elif "searchRegion" not in node:
+                        issues.append(_err(f"{nid}: position judge requires searchRegion"))
+                    else:
+                        _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+                elif var_type == "area":
+                    if judge not in ("left", "top", "right", "bottom"):
+                        issues.append(_err(f"{nid}.judge must be left|top|right|bottom for area variables"))
+                    if not _is_number(node.get("value")):
+                        issues.append(_err(f"{nid}: area judge value must be a pixel number"))
+                elif var_type in ("time", "timeNow"):
+                    if judge not in ("eq", "gt", "lt"):
+                        issues.append(_err(f"{nid}.judge must be eq|gt|lt for time variables"))
+                    has_target = _is_var_id(node.get("targetVarId"))
+                    if has_target:
+                        _check_declared_var(
+                            node.get("targetVarId"),
+                            f"{nid}.targetVarId",
+                            declared_vars,
+                            issues,
+                            allowed={"time", "timeNow"},
+                        )
+                    elif node.get("value") != "now" and not _is_time_text(node.get("value")):
+                        issues.append(_err(f"{nid}: time judge requires time value, now, or targetVarId"))
+                elif var_type in ("textArray", "numberArray"):
+                    if judge != "contains":
+                        issues.append(_err(f"{nid}.judge must be contains for array variables"))
+                    if var_type == "textArray" and not isinstance(node.get("value"), str):
+                        issues.append(_err(f"{nid}: array contains requires string value"))
+                    if var_type == "numberArray" and not _is_number(node.get("value")):
+                        issues.append(_err(f"{nid}: array contains requires numeric value"))
+                elif var_type == "picture":
+                    issues.append(_err(f"{nid}: picture judge is not open"))
                 elif var_type is None and judge not in ("eq", "ne", "gt", "gte", "lt", "lte"):
                     issues.append(_err(f"{nid}.judge must be eq|ne|gt|gte|lt|lte"))
         elif action_type == "extract":
@@ -1757,10 +2035,30 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             save_to = node.get("saveTo")
             if not isinstance(save_to, str) or save_to not in declared_vars:
                 issues.append(_err(f"{nid}.saveTo dangling: {save_to!r}"))
+            else:
+                _check_declared_var(
+                    save_to,
+                    f"{nid}.saveTo",
+                    declared_vars,
+                    issues,
+                    allowed={"text", "number", "time", "timeNow", "textArray", "numberArray"},
+                )
+                _check_array_index(
+                    node,
+                    nid,
+                    declared_vars,
+                    declared_var_values,
+                    issues,
+                    needed=declared_vars.get(save_to) in {"textArray", "numberArray"},
+                )
+                if declared_vars.get(save_to) in {"time", "timeNow"} and "timeFormat" in node and not isinstance(node.get("timeFormat"), str):
+                    issues.append(_err(f"{nid}.timeFormat must be string"))
             if mode == "fixed" and not isinstance(node.get("text"), str):
                 issues.append(_err(f"{nid}: extract mode=fixed requires text"))
-            if mode == "ocr" and "searchRegion" in node:
-                _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
+            if mode == "ocr":
+                _check_search_region(node, nid, width, height, declared_vars, issues)
+            elif "searchRegion" in node or "searchRegionVar" in node:
+                issues.append(_err(f"{nid}: searchRegion only allowed when mode=ocr"))
             _check_ocr_mode(
                 node,
                 nid,
@@ -1811,8 +2109,14 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             _check_http_url(node.get("url"), nid, issues)
             if node.get("method") == "get" and "body" in node:
                 issues.append(_err(f"{nid}: GET cannot have body"))
-            if "saveTo" in node and node.get("saveTo") not in declared_vars:
-                issues.append(_err(f"{nid}.saveTo dangling: {node.get('saveTo')!r}"))
+            if "saveTo" in node:
+                _check_declared_var(
+                    node.get("saveTo"),
+                    f"{nid}.saveTo",
+                    declared_vars,
+                    issues,
+                    allowed={"text", "number"},
+                )
             if "contentType" in node and node.get("contentType") not in ("json", "form"):
                 issues.append(_err(f"{nid}.contentType must be json|form"))
             if "timeoutMs" in node and (not _is_number(node["timeoutMs"]) or not (1 <= node["timeoutMs"] <= 60_000)):

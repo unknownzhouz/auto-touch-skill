@@ -39,7 +39,9 @@
 | `checkCount` | 四类条件都可写。省略按 `1`，范围 `1 ~ 200` |
 | `checkIntervalMs` | 四类条件都可写。省略按 `500`，范围 `1 ~ 60000` |
 | `matchIndex` | 仅 `image` / `text`。`0` 或 `1` 第一个，`≥ 2` 第 N 个。文字还可写 `-1` 表示最后一个。也可写整数 number 变量 `"var_*"` |
-| `text` / `varId` | `when.text` 二选一。`varId` 仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
+| `imagePath` / `varId` | `when.image` 二选一。`varId` 必须是 `picture` |
+| `searchRegion` / `searchRegionVar` | 四类条件都可写，二者只写一种。`searchRegionVar` 必须是 `area` |
+| `text` / `varId` | `when.text` 二选一。`varId` 可以是 `text` `number` 或数组；仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
 | `ocrMode` | `text` 且走 OCR 时必填，包括写了 `varId`。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
 | `nodeIndex` | 仅 `node`。省略按 `1`；`0` 也是第一个，`-1` 最后一个。也可写整数 number 变量 `"var_*"` |
 

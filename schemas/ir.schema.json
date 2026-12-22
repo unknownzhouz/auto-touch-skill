@@ -505,9 +505,7 @@
       "type": "object",
       "required": [
         "id",
-        "actionType",
-        "x",
-        "y"
+        "actionType"
       ],
       "additionalProperties": false,
       "properties": {
@@ -549,18 +547,49 @@
         },
         "when": {
           "$ref": "#/$defs/when"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "x",
+            "y"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "x"
+                ]
+              },
+              {
+                "required": [
+                  "y"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "actionSwipe": {
       "type": "object",
       "required": [
         "id",
-        "actionType",
-        "startX",
-        "startY",
-        "endX",
-        "endY"
+        "actionType"
       ],
       "additionalProperties": false,
       "properties": {
@@ -617,8 +646,84 @@
         },
         "when": {
           "$ref": "#/$defs/when"
+        },
+        "startVarId": {
+          "$ref": "#/$defs/varId"
+        },
+        "endVarId": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "startX",
+                "startY"
+              ],
+              "not": {
+                "required": [
+                  "startVarId"
+                ]
+              }
+            },
+            {
+              "required": [
+                "startVarId"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "startX"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "startY"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "endX",
+                "endY"
+              ],
+              "not": {
+                "required": [
+                  "endVarId"
+                ]
+              }
+            },
+            {
+              "required": [
+                "endVarId"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "endX"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "endY"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     "actionGesture": {
       "type": "object",
@@ -724,6 +829,12 @@
           "pattern": "^tg_[a-z][a-z0-9_]{0,31}$"
         },
         "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "arrayIndex": {
+          "type": "integer"
+        },
+        "arrayIndexVar": {
           "$ref": "#/$defs/varId"
         }
       },
@@ -993,8 +1104,7 @@
       "type": "object",
       "required": [
         "id",
-        "actionType",
-        "imagePath"
+        "actionType"
       ],
       "additionalProperties": false,
       "properties": {
@@ -1051,8 +1161,36 @@
         },
         "when": {
           "$ref": "#/$defs/when"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "imagePath"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "required": [
+              "imagePath"
+            ]
+          }
+        }
+      ]
     },
     "variableDecl": {
       "type": "object",
@@ -1080,7 +1218,14 @@
           "type": "string",
           "enum": [
             "text",
-            "number"
+            "number",
+            "position",
+            "area",
+            "picture",
+            "textArray",
+            "numberArray",
+            "time",
+            "timeNow"
           ]
         },
         "value": {
@@ -1092,6 +1237,22 @@
               "type": "number"
             }
           ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "imagePath": {
+          "type": "string",
+          "pattern": "^images/[a-z0-9_]+\\.png$"
+        },
+        "items": {
+          "type": "array"
         }
       },
       "allOf": [
@@ -1129,6 +1290,89 @@
             "properties": {
               "value": {
                 "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "area"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "region"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "textArray"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "numberArray"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
               }
             }
           }
@@ -1184,8 +1428,6 @@
       "required": [
         "id",
         "actionType",
-        "x",
-        "y",
         "clickCount"
       ],
       "additionalProperties": false,
@@ -1237,8 +1479,43 @@
         },
         "duration": {
           "$ref": "#/$defs/durationMs"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "x",
+            "y"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "x"
+                ]
+              },
+              {
+                "required": [
+                  "y"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "actionClickArea": {
       "type": "object",
@@ -1305,7 +1582,6 @@
       "required": [
         "id",
         "actionType",
-        "region",
         "clickCount"
       ],
       "additionalProperties": false,
@@ -1354,8 +1630,33 @@
         },
         "duration": {
           "$ref": "#/$defs/durationMs"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "region"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "required": [
+              "region"
+            ]
+          }
+        }
+      ]
     },
     "actionGestureMulti": {
       "type": "object",
@@ -1490,6 +1791,9 @@
         },
         "varId": {
           "$ref": "#/$defs/varId"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
         }
       },
       "allOf": [
@@ -1618,6 +1922,9 @@
         },
         "duration": {
           "$ref": "#/$defs/durationMs"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
         }
       }
     },
@@ -1719,6 +2026,9 @@
         },
         "duration": {
           "$ref": "#/$defs/durationMs"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
         }
       }
     },
@@ -1851,6 +2161,12 @@
           "minLength": 1
         },
         "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "arrayIndex": {
+          "type": "integer"
+        },
+        "arrayIndexVar": {
           "$ref": "#/$defs/varId"
         }
       },
@@ -2037,8 +2353,7 @@
         "id",
         "actionType",
         "varId",
-        "op",
-        "value"
+        "op"
       ],
       "additionalProperties": false,
       "properties": {
@@ -2084,7 +2399,9 @@
             "sub",
             "mul",
             "div",
-            "judge"
+            "judge",
+            "append",
+            "capture"
           ]
         },
         "value": {
@@ -2094,6 +2411,15 @@
             },
             {
               "type": "number"
+            },
+            {
+              "$ref": "#/$defs/pointPx"
+            },
+            {
+              "$ref": "#/$defs/region"
+            },
+            {
+              "type": "array"
             }
           ]
         },
@@ -2105,8 +2431,35 @@
             "gt",
             "gte",
             "lt",
-            "lte"
+            "lte",
+            "contains",
+            "left",
+            "top",
+            "right",
+            "bottom"
           ]
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "searchRegion": {
+          "$ref": "#/$defs/region"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
+        },
+        "imagePath": {
+          "type": "string",
+          "pattern": "^images/[a-z0-9_]+\\.png$"
+        },
+        "targetVarId": {
+          "$ref": "#/$defs/varId"
+        },
+        "arrayIndex": {
+          "type": "integer"
+        },
+        "arrayIndexVar": {
+          "$ref": "#/$defs/varId"
         }
       }
     },
@@ -2199,6 +2552,18 @@
             "C",
             "D"
           ]
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
+        },
+        "arrayIndex": {
+          "type": "integer"
+        },
+        "arrayIndexVar": {
+          "$ref": "#/$defs/varId"
+        },
+        "timeFormat": {
+          "type": "string"
         }
       },
       "allOf": [
@@ -2367,6 +2732,24 @@
         {
           "type": "string",
           "pattern": "^var_[a-z][a-z0-9_]{0,31}$"
+        }
+      ]
+    },
+    "pointPx": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "arrayIndex": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "$ref": "#/$defs/varId"
         }
       ]
     }

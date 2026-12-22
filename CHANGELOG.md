@@ -6,6 +6,10 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 公开协议开放 `position` `area` `picture` `textArray` `numberArray` `time` `timeNow`，动作用变量时按类型切运行时模式
+- Public protocol now includes position, area, picture, array, and time variables; actions switch runtime modes from the written form
+- 新建变量按用途选类型：延时、循环、序号、滚动行必须是整数 number，不能建成 text
+- Create variables with the type the field needs: delay, loop, index, and scroll-row require integer number, not text
 - 变量默认关联当前任务；仅当用户明确要求全局变量时写 `scope: global`
 - Variables default to the current job; write `scope: global` only when the user explicitly asks for a global variable
 - 字符串字段可用 `@{变量名}` 插值；结构绑定仍用 `var_*`
