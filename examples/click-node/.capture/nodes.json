@@ -1,0 +1,35 @@
+{
+  "level": "ok",
+  "count": 1,
+  "note": "depth/nodeDepth root=1. Paste clickNodeDraft into script.json. If dump is empty, fall back to clickImage/clickText.",
+  "nodes": [
+    {
+      "depth": 2,
+      "nodeDepth": 2,
+      "packageName": "com.example.app",
+      "nodeClass": "android.widget.Button",
+      "nodeId": "com.example.app:id/login",
+      "nodeText": "登录",
+      "nodeDesc": "登录按钮",
+      "clickable": true,
+      "scrollable": false,
+      "bounds": [
+        100,
+        800,
+        400,
+        920
+      ],
+      "clickNodeDraft": {
+        "actionType": "clickNode",
+        "packageName": "com.example.app",
+        "nodeClass": "android.widget.Button",
+        "nodeDepth": 2,
+        "clickMode": "gesture",
+        "checkCount": 5,
+        "nodeId": "com.example.app:id/login",
+        "nodeText": "登录",
+        "textMatch": "exact"
+      }
+    }
+  ]
+}

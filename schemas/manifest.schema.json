@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autotouch.local/schemas/manifest.schema.json",
+  "title": "AutoTouch Public Manifest v1",
+  "type": "object",
+  "required": ["protocolVersion", "resolution"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": { "type": "string", "enum": ["1.0", "1.1"] },
+    "skillVersion": { "type": "string" },
+    "createdAt": { "type": "string" },
+    "generator": { "type": "string" },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serial": { "type": "string" },
+        "model": { "type": "string" }
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "required": ["width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "dpi": { "type": "number", "minimum": 1 },
+    "orientation": { "type": "string", "enum": ["portrait", "landscape"] }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-点击颜色",
+  "description": "颜色值应来自 tool.py color，这里只示范字段形状",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_click_color",
+      "actionType": "clickColor",
+      "name": "点击状态色",
+      "color": "#22AA66",
+      "threshold": 0.9,
+      "searchRegion": [80, 200, 400, 520],
+      "checkCount": 3,
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

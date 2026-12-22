@@ -1,0 +1,38 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-连点与区域点击",
+  "description": "v2 触控补全",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_multi_tap",
+      "actionType": "clickContinue",
+      "x": 540,
+      "y": 1200,
+      "clickCount": 3,
+      "intervalMs": 120,
+      "duration": 80
+    },
+    {
+      "itemType": "action",
+      "id": "act_cover",
+      "actionType": "clickArea",
+      "region": [80, 400, 1000, 900],
+      "stepX": 80,
+      "stepY": 80,
+      "intervalMs": 80
+    },
+    {
+      "itemType": "action",
+      "id": "act_pinch",
+      "actionType": "gestureMulti",
+      "fingers": [
+        { "type": "swipe", "startX": 540, "startY": 1200, "endX": 300, "endY": 900, "duration": 400 },
+        { "type": "swipe", "startX": 540, "startY": 1200, "endX": 780, "endY": 1500, "duration": 400 }
+      ]
+    }
+  ]
+}

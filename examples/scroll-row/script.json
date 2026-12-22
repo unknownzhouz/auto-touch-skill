@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-滚动列表",
+  "description": "scrollRow 的包名、类名、depth 必须来自 dump。本例形状对照 tests/fixtures/uidump.xml",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_scroll_list",
+      "actionType": "scrollRow",
+      "name": "滚动到目标行",
+      "packageName": "com.example.app",
+      "nodeClass": "androidx.recyclerview.widget.RecyclerView",
+      "nodeId": "com.example.app:id/list",
+      "nodeDepth": 2,
+      "scrollType": "row",
+      "row": 3,
+      "direction": "down",
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-点击文字",
+  "description": "dump 不可用时用 OCR 点击可见文字",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_click_login",
+      "actionType": "clickText",
+      "name": "点击登录",
+      "text": "登录",
+      "source": "ocr",
+      "matchMode": "contains",
+      "checkCount": 5,
+      "checkIntervalMs": 400,
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

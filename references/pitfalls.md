@@ -1,0 +1,22 @@
+# 常见结构坑
+
+边界数字以 [constraints.md](constraints.md) 为准。节点步骤见 [playbooks/node-click-flow.md](playbooks/node-click-flow.md)。
+
+1. 不要写 `@type` 或内部类名（如 `ActionTypeClickImage`）。
+2. `onSuccess` / `onFail` 必须是对象；跳转用 `{ "type":"goto", "target":"act_x" }`。
+3. 顶层用 `items`，组内用 `actions`。组内不能再套 group。
+4. `delayMs` 是执行前等待。
+5. 找图用小图；全屏截图放 `.capture/`。
+6. 分辨率必须写入；像素坐标相对采集分辨率。
+7. closed 动作禁止写入，名单见 [closed-actions.md](closed-actions.md)。
+8. 分组只有 `itemType=group`。分组 id 用 `grp_*`，动作 id 用 `act_*`。
+9. 合并进组或增量修改时保留原子节点 id。
+10. 未知字段会被 validate 拒绝（例如 `similarity`、`imgPath`、`axisX`）。
+11. `validate` 出现 error 禁止交付 zip。按报错的 `hint` / `doc` 修。
+12. 多设备时必须指定 serial，且 `--serial` 放在子命令前。
+13. `clickNode` 不能只写文字；字段必须来自 dump。缺 `.capture/nodes.json` 或字段对不上 dump 都是 error。
+14. dump 为空不要硬写节点动作。
+15. v2 动作 / `when` / 变量 / 文本组必须 `"protocolVersion":"1.1"`。
+16. `inputText` 的 `text` 与 `textGroup` 只能二选一。
+17. `when` 只用 `all` / `any`。
+18. 写入前先读 [constraints.md](constraints.md)。

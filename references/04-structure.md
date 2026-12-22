@@ -1,0 +1,39 @@
+# 结构、循环与简单条件
+
+公共字段与分组见 [ir-schema.md](ir-schema.md)。边界见 [constraints.md](constraints.md)。  
+分组步骤见 [playbooks/group-loop.md](playbooks/group-loop.md)。条件流程见 [playbooks/when-flow.md](playbooks/when-flow.md)。
+
+## empty
+
+无载荷。常配合 `when` 做判断占位。
+
+## when（简单条件，无公式）
+
+写在节点公共字段上。条件失败则该节点失败，走 `onFail`。协议必须 `"1.1"`。
+
+```json
+"when": {
+  "match": "all",
+  "items": [
+    { "type": "image", "imagePath": "images/act_ready.png", "threshold": 0.85 },
+    { "type": "text", "text": "签到", "source": "ocr", "matchMode": "contains" },
+    { "type": "color", "color": "#22AA66", "x": 120, "y": 340 },
+    {
+      "type": "node",
+      "packageName": "com.example.app",
+      "nodeClass": "android.widget.TextView",
+      "nodeText": "已签到",
+      "textMatch": "exact",
+      "nodeDepth": 8
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `match` | `all`（默认）\| `any`。不要写公式 |
+| `items[].type` | `image` \| `text` \| `color` \| `node` |
+| `invert` | 可选，`true` 表示取反 |
+
+`node` 条件必须带 `packageName` + `nodeClass` + `nodeDepth`，先 dump。上面的 `nodeDepth: 8` 只是形状示例。

@@ -1,0 +1,22 @@
+{
+  "protocolVersion": "1.0",
+  "taskName": "示例-点击图片模板",
+  "description": "演示 clickImage；请替换 images/act_target.png 为真实裁剪图",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_target",
+      "actionType": "clickImage",
+      "name": "点击目标图",
+      "imagePath": "images/act_target.png",
+      "searchRegion": [200, 800, 880, 1400],
+      "threshold": 0.85,
+      "delayMs": 1000,
+      "onSuccess": { "type": "next" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

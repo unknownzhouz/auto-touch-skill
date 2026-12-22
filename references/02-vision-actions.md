@@ -1,0 +1,91 @@
+# 识别与节点动作
+
+公共字段见 [ir-schema.md](ir-schema.md)，边界见 [constraints.md](constraints.md)。  
+先走 [playbooks/choose-locator.md](playbooks/choose-locator.md)。`clickNode` / `scrollRow` 必须先 `tool.py dump-ui`。完整步骤见 [playbooks/node-click-flow.md](playbooks/node-click-flow.md)、[playbooks/click-text-flow.md](playbooks/click-text-flow.md)、[playbooks/scroll-list.md](playbooks/scroll-list.md)、[playbooks/crop-click-image.md](playbooks/crop-click-image.md)。
+
+## clickImage
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `imagePath` | 是 | `images/xxx.png` 小图模板；用 crop 返回值 |
+| `searchRegion` | 否 | `[left,top,right,bottom]`；优先用 crop 返回值 |
+| `threshold` | 否 | `0.5`~`0.99`，建议 `0.85` |
+| `checkCount` / `checkIntervalMs` | 否 | 重复检测 |
+| `duration` | 否 | 找到后按下时长 |
+
+## clickText
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `text` | 是 | 目标文字；多关键词用 `@@` |
+| `source` | 否 | `ocr`（默认）或 `node` |
+| `matchMode` | 否 | `contains`（默认）\| `exact` \| `similar` |
+| `matchIndex` | 否 | 第几个；`1` 第一个，`-1` 最后一个，`0` 全部 |
+| `searchRegion` | 否 | 限制查找范围 |
+| `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
+
+游戏 / WebView / 无节点页面优先 `ocr`。标准控件页可试 `source: "node"`。
+
+## clickColor
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `color` | 是 | `#RRGGBB`，用 `tool.py color` 读取 |
+| `threshold` | 否 | `0.5`~`0.99` |
+| `searchRegion` | 否 | 查找区域 |
+| `x`, `y` | 否 | 指定点取色；必须成对出现 |
+| `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
+
+## clickNode
+
+运行时必须同时有 `packageName` 和 `nodeClass`。`nodeDepth` 必填，从 dump 的 `depth` 抄写。
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `packageName` | 是 | dump 的 package |
+| `nodeClass` | 是 | dump 的 class |
+| `nodeDepth` | 是 | dump 的 depth；根节点为 **1**。可写 `10-15` |
+| `nodeId` | 三选一 | resource-id；动态 id / 空 id 不要写 |
+| `nodeText` | 三选一 | 控件文字 |
+| `nodeDesc` | 三选一 | content-desc。仅当 `nodeText` 为空时参与匹配 |
+| `textMatch` | 否 | `exact`（默认）\| `contains` |
+| `nodeIndex` | 否 | 第几个；默认 1 |
+| `clickMode` | 否 | `gesture`（默认）\| `node` |
+| `searchRegion` | 否 | 限制查找范围 |
+| `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
+
+`nodeId` / `nodeText` / `nodeDesc` 至少填一个。优先粘贴 dump 输出的 `clickNodeDraft`。
+
+```json
+{
+  "itemType": "action",
+  "id": "act_login",
+  "actionType": "clickNode",
+  "packageName": "com.example.app",
+  "nodeClass": "android.widget.Button",
+  "nodeId": "com.example.app:id/btn_login",
+  "nodeText": "登录",
+  "textMatch": "exact",
+  "nodeDepth": 12,
+  "nodeIndex": 1,
+  "clickMode": "gesture",
+  "checkCount": 5,
+  "checkIntervalMs": 400
+}
+```
+
+## scrollRow
+
+必须 `packageName` + `nodeClass` + `nodeDepth`。目标应是 dump 里 `scrollable: true` 的列表。不要写 `nodeText`。
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `packageName`, `nodeClass` | 是 | 滚动控件 |
+| `nodeDepth` | 是 | dump 的 depth，根节点为 1 |
+| `nodeId`, `nodeIndex` | 否 | 进一步定位 |
+| `scrollType` | 否 | `row`（默认）\| `page` |
+| `row` | `scrollType=row` 或省略时必填 | 目标行号 |
+| `scrollInterval` | 否 | 一次滚几行 |
+| `direction` | 否 | `up` `down` `left` `right` |
+
+失败时改用 `swipe`。

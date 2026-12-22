@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-HTTP 写入变量",
+  "description": "最小 GET，把响应正文写入变量。不要把密钥写进公开包。",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "variables": [
+    { "id": "var_body", "name": "响应", "type": "text", "value": "" }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_http",
+      "actionType": "http",
+      "name": "请求示例接口",
+      "method": "get",
+      "url": "https://example.com/api",
+      "saveTo": "var_body",
+      "timeoutMs": 10000,
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

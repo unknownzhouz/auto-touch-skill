@@ -1,0 +1,42 @@
+{
+  "level": "ok",
+  "count": 1,
+  "note": "depth/nodeDepth root=1. Paste clickNodeDraft into script.json. If dump is empty, fall back to clickImage/clickText.",
+  "nodes": [
+    {
+      "depth": 2,
+      "nodeDepth": 2,
+      "packageName": "com.example.app",
+      "nodeClass": "androidx.recyclerview.widget.RecyclerView",
+      "nodeId": "com.example.app:id/list",
+      "nodeText": "",
+      "nodeDesc": "",
+      "clickable": false,
+      "scrollable": true,
+      "bounds": [
+        0,
+        960,
+        1080,
+        2000
+      ],
+      "clickNodeDraft": {
+        "actionType": "clickNode",
+        "packageName": "com.example.app",
+        "nodeClass": "androidx.recyclerview.widget.RecyclerView",
+        "nodeDepth": 2,
+        "clickMode": "gesture",
+        "checkCount": 5,
+        "nodeId": "com.example.app:id/list"
+      },
+      "scrollRowDraft": {
+        "actionType": "scrollRow",
+        "packageName": "com.example.app",
+        "nodeClass": "androidx.recyclerview.widget.RecyclerView",
+        "nodeDepth": 2,
+        "nodeId": "com.example.app:id/list",
+        "scrollType": "row",
+        "direction": "down"
+      }
+    }
+  ]
+}

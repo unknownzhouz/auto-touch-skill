@@ -1,0 +1,36 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-条件判断",
+  "description": "看到已签到则结束，否则继续点击签到",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_if_signed",
+      "actionType": "empty",
+      "name": "是否已签到",
+      "when": {
+        "match": "all",
+        "items": [
+          { "type": "text", "text": "已签到", "source": "ocr", "matchMode": "contains" }
+        ]
+      },
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "next" }
+    },
+    {
+      "itemType": "action",
+      "id": "act_sign",
+      "actionType": "clickText",
+      "name": "点击签到",
+      "text": "签到",
+      "source": "ocr",
+      "matchMode": "contains",
+      "checkCount": 5,
+      "onSuccess": { "type": "stop" },
+      "onFail": { "type": "stop" }
+    }
+  ]
+}

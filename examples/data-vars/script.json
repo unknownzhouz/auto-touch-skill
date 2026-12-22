@@ -1,0 +1,46 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-变量与文本组",
+  "description": "声明变量和文本组，循环输入话术",
+  "launchType": "immediate",
+  "resolution": { "width": 1080, "height": 2400 },
+  "dpi": 480,
+  "variables": [
+    { "id": "var_round", "name": "轮次", "type": "number", "value": 0 }
+  ],
+  "textGroups": [
+    { "id": "tg_reply", "name": "回复", "file": "files/reply_texts.txt" }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_focus",
+      "actionType": "click",
+      "x": 540,
+      "y": 800,
+      "delayMs": 400
+    },
+    {
+      "itemType": "group",
+      "id": "grp_reply",
+      "name": "分组1",
+      "loop": { "count": 2 },
+      "actions": [
+        {
+          "id": "act_type",
+          "actionType": "inputText",
+          "textGroup": "tg_reply",
+          "replace": true,
+          "delayMs": 300
+        },
+        {
+          "id": "act_count",
+          "actionType": "variable",
+          "varId": "var_round",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

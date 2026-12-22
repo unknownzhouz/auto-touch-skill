@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+TOOL = SKILL_ROOT / "scripts" / "tool.py"
+EXAMPLES = SKILL_ROOT / "examples"
+DUMP_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "uidump.xml"
+
+
+def load_tool():
+    spec = importlib.util.spec_from_file_location("autotouch_tool", TOOL)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_tool(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(TOOL), *args],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+class ValidateExamplesTest(unittest.TestCase):
+    def test_examples_validate(self) -> None:
+        for name in (
+            "minimal-click",
+            "click-image-template",
+            "group-loop-swipe",
+            "click-node",
+            "click-text",
+            "click-color",
+            "scroll-row",
+            "when-check",
+            "data-vars",
+            "area-continue",
+            "http-extract",
+        ):
+            with self.subTest(name=name):
+                proc = run_tool("validate", str(EXAMPLES / name))
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_init_offline_and_pack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "task_bundle"
+            proc = run_tool(
+                "init",
+                str(bundle),
+                "--task-name",
+                "离线草稿",
+                "--width",
+                "1080",
+                "--height",
+                "2400",
+                "--dpi",
+                "480",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["resolution"], {"width": 1080, "height": 2400})
+            self.assertEqual(manifest["protocolVersion"], "1.1")
+            val = run_tool("validate", str(bundle))
+            self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+            (bundle / "notes.txt").write_text("do not pack", encoding="utf-8")
+            out = Path(tmp) / "task_bundle.zip"
+            packed = run_tool("pack", str(bundle), "-o", str(out))
+            self.assertEqual(packed.returncode, 0, packed.stdout + packed.stderr)
+            self.assertTrue(out.is_file())
+            import zipfile
+
+            with zipfile.ZipFile(out) as zf:
+                names = set(zf.namelist())
+            self.assertIn("manifest.json", names)
+            self.assertIn("script.json", names)
+            self.assertNotIn("notes.txt", names)
+
+    def test_dump_ui_fixture(self) -> None:
+        proc = run_tool("dump-ui", "-i", str(DUMP_FIXTURE), "--query", "登录")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertGreaterEqual(payload["count"], 1)
+        node = payload["nodes"][0]
+        self.assertEqual(node["packageName"], "com.example.app")
+        self.assertEqual(node["nodeClass"], "android.widget.Button")
+        self.assertEqual(node["nodeId"], "com.example.app:id/login")
+        self.assertEqual(node["nodeText"], "登录")
+        self.assertEqual(node["depth"], 2)
+        self.assertEqual(node["nodeDepth"], 2)
+        self.assertTrue(node["clickable"])
+        self.assertEqual(node["clickNodeDraft"]["nodeDepth"], 2)
+        self.assertEqual(node["clickNodeDraft"]["nodeId"], "com.example.app:id/login")
+
+    def test_parse_ui_dump_root_depth(self) -> None:
+        tool = load_tool()
+        nodes = tool.parse_ui_dump(DUMP_FIXTURE.read_text(encoding="utf-8"))
+        depths = {item["nodeClass"]: item["depth"] for item in nodes}
+        self.assertEqual(depths["android.widget.FrameLayout"], 1)
+        self.assertEqual(depths["android.widget.Button"], 2)
+        self.assertEqual(depths["androidx.recyclerview.widget.RecyclerView"], 2)
+        recycler = next(item for item in nodes if item["nodeClass"] == "androidx.recyclerview.widget.RecyclerView")
+        self.assertEqual(recycler["scrollRowDraft"]["nodeDepth"], 2)
+
+
+class ValidateNegativeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bundle = Path(self.tmp.name) / "bundle"
+        shutil.copytree(EXAMPLES / "minimal-click", self.bundle)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _script(self) -> dict:
+        return json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+
+    def _write_script(self, data: dict) -> None:
+        (self.bundle / "script.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def _assert_fail(self) -> str:
+        proc = run_tool("validate", str(self.bundle))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        return proc.stdout
+
+    def test_reject_string_flow(self) -> None:
+        data = self._script()
+        data["items"][0]["onFail"] = "STOP"
+        self._write_script(data)
+        self.assertIn("must be object", self._assert_fail())
+
+    def test_reject_unknown_field(self) -> None:
+        data = self._script()
+        data["items"][1]["axisX"] = 0.5
+        self._write_script(data)
+        self.assertIn("unknown fields", self._assert_fail())
+
+    def test_reject_out_of_bounds(self) -> None:
+        data = self._script()
+        data["items"][1]["x"] = 99999
+        self._write_script(data)
+        self.assertIn("out of resolution", self._assert_fail())
+
+    def test_reject_dangling_goto(self) -> None:
+        data = self._script()
+        data["items"][0]["onFail"] = {"type": "goto", "target": "act_missing"}
+        self._write_script(data)
+        self.assertIn("dangling", self._assert_fail())
+
+    def test_reject_closed_action(self) -> None:
+        data = self._script()
+        data["items"][1]["actionType"] = "listenNotify"
+        self._write_script(data)
+        self.assertIn("not open", self._assert_fail())
+
+    def test_reject_nested_group(self) -> None:
+        data = self._script()
+        data["items"] = [
+            {
+                "itemType": "group",
+                "id": "grp_outer",
+                "actions": [
+                    {
+                        "itemType": "group",
+                        "id": "grp_inner",
+                        "actions": [
+                            {"id": "act_tap", "actionType": "click", "x": 10, "y": 20}
+                        ],
+                    }
+                ],
+            }
+        ]
+        self._write_script(data)
+        self.assertIn("nested group", self._assert_fail())
+
+    def test_reject_missing_image(self) -> None:
+        shutil.copytree(EXAMPLES / "click-image-template", self.bundle, dirs_exist_ok=True)
+        (self.bundle / "images" / "act_target.png").unlink()
+        self.assertIn("missing image file", self._assert_fail())
+
+    def test_reject_coord_equals_width(self) -> None:
+        data = self._script()
+        data["items"][1]["x"] = 1080
+        self._write_script(data)
+        self.assertIn("out of resolution", self._assert_fail())
+
+    def test_reject_duration_over_gesture_cap(self) -> None:
+        data = self._script()
+        data["items"][1]["duration"] = 70000
+        self._write_script(data)
+        self.assertIn("60000", self._assert_fail())
+
+    def test_reject_continue_press_ge_interval(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "clickContinue",
+            "x": 10,
+            "y": 20,
+            "clickCount": 3,
+            "intervalMs": 80,
+            "duration": 80,
+        }
+        self._write_script(data)
+        self.assertIn("duration must be < intervalMs", self._assert_fail())
+
+    def test_reject_click_area_missing_step(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "clickArea",
+            "region": [10, 10, 200, 200],
+        }
+        self._write_script(data)
+        self.assertIn("requires stepX", self._assert_fail())
+
+    def test_reject_vibrate_count_over_max(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "vibrate",
+            "count": 200,
+        }
+        self._write_script(data)
+        self.assertIn("1~100", self._assert_fail())
+
+    def test_reject_http_url_without_scheme(self) -> None:
+        data = self._script()
+        data["protocolVersion"] = "1.1"
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "http",
+            "method": "get",
+            "url": "example.com/api",
+        }
+        self._write_script(data)
+        self.assertIn("http://", self._assert_fail())
+
+    def test_reject_v2_on_protocol_10(self) -> None:
+        data = self._script()
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "clickContinue",
+            "x": 10,
+            "y": 20,
+            "clickCount": 2,
+        }
+        self._write_script(data)
+        self.assertIn("require protocolVersion", self._assert_fail())
+
+
+class ValidateClickNodeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bundle = Path(self.tmp.name) / "bundle"
+        shutil.copytree(EXAMPLES / "click-node", self.bundle)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _node(self) -> dict:
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        return data, data["items"][1]
+
+    def _write(self, data: dict) -> None:
+        (self.bundle / "script.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def _fail(self) -> str:
+        proc = run_tool("validate", str(self.bundle))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        return proc.stdout
+
+    def test_reject_missing_package(self) -> None:
+        data, node = self._node()
+        del node["packageName"]
+        self._write(data)
+        self.assertIn("packageName required", self._fail())
+
+    def test_reject_missing_class(self) -> None:
+        data, node = self._node()
+        del node["nodeClass"]
+        self._write(data)
+        self.assertIn("nodeClass required", self._fail())
+
+    def test_reject_missing_depth(self) -> None:
+        data, node = self._node()
+        del node["nodeDepth"]
+        self._write(data)
+        out = self._fail()
+        self.assertIn("nodeDepth", out)
+        self.assertIn("NODE_DEPTH", out)
+        self.assertIn("node-click-flow.md", out)
+
+    def test_reject_text_only_without_pkg_class(self) -> None:
+        data, node = self._node()
+        node.pop("packageName", None)
+        node.pop("nodeClass", None)
+        node.pop("nodeId", None)
+        node["nodeText"] = "登录"
+        self._write(data)
+        out = self._fail()
+        self.assertIn("packageName required", out)
+        self.assertIn("nodeClass required", out)
+
+    def test_reject_pkg_class_only(self) -> None:
+        data, node = self._node()
+        node.pop("nodeText", None)
+        node.pop("nodeId", None)
+        node.pop("nodeDesc", None)
+        self._write(data)
+        self.assertIn("too broad", self._fail())
+
+    def test_reject_missing_text_group_file(self) -> None:
+        shutil.copytree(EXAMPLES / "data-vars", self.bundle, dirs_exist_ok=True)
+        (self.bundle / "files" / "reply_texts.txt").unlink()
+        proc = run_tool("validate", str(self.bundle))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("missing file", proc.stdout)
+
+    def test_reject_missing_dump(self) -> None:
+        shutil.rmtree(self.bundle / ".capture")
+        out = self._fail()
+        self.assertIn(".capture/nodes.json missing", out)
+        self.assertIn("DUMP_REQUIRED", out)
+
+    def test_reject_dump_mismatch(self) -> None:
+        data, node = self._node()
+        node["nodeText"] = "不存在的按钮"
+        self._write(data)
+        out = self._fail()
+        self.assertIn("not found in .capture/nodes.json", out)
+        self.assertIn("DUMP_MISMATCH", out)
+
+
+class ToolingTest(unittest.TestCase):
+    def test_dump_ui_file_keeps_full_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "nodes.json"
+            proc = run_tool("dump-ui", "-i", str(DUMP_FIXTURE), "--query", "登录", "-o", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            saved = json.loads(out.read_text(encoding="utf-8"))
+            self.assertGreater(saved["fullCount"], saved["matchedCount"])
+            self.assertEqual(saved["count"], saved["fullCount"])
+            classes = {item["nodeClass"] for item in saved["nodes"]}
+            self.assertIn("android.widget.Button", classes)
+            self.assertIn("androidx.recyclerview.widget.RecyclerView", classes)
+
+    def test_parse_foreground_package(self) -> None:
+        tool = load_tool()
+        focus = "mCurrentFocus=Window{abc u0 com.tencent.mm/com.tencent.mm.ui.LauncherUI}"
+        focused = "mFocusedApp=ActivityRecord{abc u0 com.example.app/.Main t12}"
+        self.assertEqual(tool.parse_foreground_package(focus), "com.tencent.mm")
+        self.assertEqual(tool.parse_foreground_package(focused), "com.example.app")
+        self.assertEqual(tool.parse_foreground_package("no focus"), "")
+
+    def test_sync_bundle_resolution(self) -> None:
+        tool = load_tool()
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "minimal-click", bundle)
+            result = tool.sync_bundle_resolution(bundle, 720, 1600)
+            self.assertTrue(result["rewritten"])
+            manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["resolution"], {"width": 720, "height": 1600})
+            self.assertEqual(script["resolution"], {"width": 720, "height": 1600})
+            self.assertEqual(manifest["orientation"], "portrait")
+            again = tool.sync_bundle_resolution(bundle, 720, 1600)
+            self.assertFalse(again["rewritten"])
+            self.assertEqual(tool.find_bundle_root(bundle / ".capture" / "screen.png"), bundle)
+
+    def test_patch_merge_and_delete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "minimal-click", bundle)
+            merged = run_tool(
+                "patch",
+                str(bundle),
+                "--id",
+                "act_tap",
+                "--merge",
+                '{"delayMs": 300, "name": "点一下"}',
+            )
+            self.assertEqual(merged.returncode, 0, merged.stdout + merged.stderr)
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            self.assertEqual(script["items"][1]["delayMs"], 300)
+            self.assertEqual(script["items"][1]["name"], "点一下")
+            deleted = run_tool("patch", str(bundle), "--delete", "act_open")
+            self.assertEqual(deleted.returncode, 0, deleted.stdout + deleted.stderr)
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            ids = [item["id"] for item in script["items"]]
+            self.assertEqual(ids, ["act_tap"])
+
+
+if __name__ == "__main__":
+    unittest.main()
