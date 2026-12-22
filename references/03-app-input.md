@@ -14,8 +14,9 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `text` | 与 `textGroup` 二选一 | 固定文案 |
-| `textGroup` | 与 `text` 二选一 | 已在 `script.textGroups` 声明的 `tg_*` |
+| `text` | 与 `textGroup` / `varId` 三选一 | 固定文案；可写 `@{变量名}` |
+| `textGroup` | 与 `text` / `varId` 三选一 | 已在 `script.textGroups` 声明的 `tg_*` |
+| `varId` | 与 `text` / `textGroup` 三选一 | 已声明的 `var_*`。导入后走变量输入，不再插值 |
 | `replace` | 否 | 默认覆盖；`false` 追加 |
 
 ## key
@@ -26,7 +27,7 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `text` | 是 | 提示文案 |
+| `text` | 是 | 提示文案；可写 `@{变量名}` |
 | `durationMs` | 否 | 显示时长 |
 | `waitFinish` | 否 | 等提示消失再继续 |
 
@@ -34,7 +35,8 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `url` | 是 | 必须以 `http://` 或 `https://` 开头 |
+| `url` | 与 `varId` 二选一 | 必须以 `http://` 或 `https://` 开头。这里不会替换 `@{变量名}` |
+| `varId` | 与 `url` 二选一 | 已声明的 text 变量。导入后按变量打开网页 |
 
 ## openWeMiniApp
 

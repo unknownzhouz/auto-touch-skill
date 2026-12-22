@@ -152,6 +152,10 @@
             "type": "number",
             "minimum": 0
           }
+        },
+        {
+          "type": "string",
+          "pattern": "^var_[a-z][a-z0-9_]{0,31}$"
         }
       ]
     },
@@ -188,8 +192,82 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        },
+        "varId": {
+          "type": "string",
+          "pattern": "^var_[a-z][a-z0-9_]{0,31}$"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "count"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "min"
+                ]
+              },
+              {
+                "required": [
+                  "max"
+                ]
+              },
+              {
+                "required": [
+                  "varId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "min",
+            "max"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "count"
+                ]
+              },
+              {
+                "required": [
+                  "varId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "count"
+                ]
+              },
+              {
+                "required": [
+                  "min"
+                ]
+              },
+              {
+                "required": [
+                  "max"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "region": {
       "type": "array",
@@ -644,18 +722,68 @@
         "textGroup": {
           "type": "string",
           "pattern": "^tg_[a-z][a-z0-9_]{0,31}$"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
       },
-      "anyOf": [
+      "oneOf": [
         {
           "required": [
             "text"
-          ]
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "textGroup"
+                ]
+              },
+              {
+                "required": [
+                  "varId"
+                ]
+              }
+            ]
+          }
         },
         {
           "required": [
             "textGroup"
-          ]
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "varId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "textGroup"
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -940,6 +1068,13 @@
         },
         "name": {
           "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "job",
+            "global"
+          ]
         },
         "type": {
           "type": "string",
@@ -1274,8 +1409,7 @@
       "type": "object",
       "required": [
         "id",
-        "actionType",
-        "text"
+        "actionType"
       ],
       "additionalProperties": false,
       "properties": {
@@ -1329,7 +1463,7 @@
           ]
         },
         "matchIndex": {
-          "type": "integer"
+          "$ref": "#/$defs/indexOrVar"
         },
         "searchRegion": {
           "$ref": "#/$defs/region"
@@ -1353,6 +1487,9 @@
         },
         "duration": {
           "$ref": "#/$defs/durationMs"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
       },
       "allOf": [
@@ -1369,14 +1506,45 @@
           },
           "then": {
             "not": {
-              "required": [
-                "ocrMode"
+              "anyOf": [
+                {
+                  "required": [
+                    "ocrMode"
+                  ]
+                },
+                {
+                  "required": [
+                    "varId"
+                  ]
+                }
               ]
             }
           },
           "else": {
             "required": [
               "ocrMode"
+            ]
+          }
+        }
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "required": [
+              "text"
             ]
           }
         }
@@ -1528,7 +1696,7 @@
           ]
         },
         "nodeIndex": {
-          "type": "integer"
+          "$ref": "#/$defs/indexOrVar"
         },
         "clickMode": {
           "type": "string",
@@ -1634,6 +1802,9 @@
         "scrollInterval": {
           "type": "integer",
           "minimum": 1
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
       }
     },
@@ -1641,8 +1812,7 @@
       "type": "object",
       "required": [
         "id",
-        "actionType",
-        "url"
+        "actionType"
       ],
       "additionalProperties": false,
       "properties": {
@@ -1679,8 +1849,33 @@
         "url": {
           "type": "string",
           "minLength": 1
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "varId"
+            ]
+          }
+        },
+        {
+          "required": [
+            "varId"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ]
     },
     "actionOpenWeMiniApp": {
       "type": "object",
@@ -1994,8 +2189,7 @@
           ]
         },
         "nodeIndex": {
-          "type": "integer",
-          "minimum": -1
+          "$ref": "#/$defs/indexOrVar"
         },
         "ocrMode": {
           "type": "string",
@@ -2160,6 +2354,21 @@
           "minimum": 1
         }
       }
+    },
+    "varId": {
+      "type": "string",
+      "pattern": "^var_[a-z][a-z0-9_]{0,31}$"
+    },
+    "indexOrVar": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "pattern": "^var_[a-z][a-z0-9_]{0,31}$"
+        }
+      ]
     }
   }
 }

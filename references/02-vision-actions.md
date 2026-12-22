@@ -17,10 +17,11 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `text` | 是 | 目标文字；多关键词用 `@@` |
-| `source` | 否 | `ocr`（默认）或 `node` |
+| `text` | 与 `varId` 二选一 | 目标文字；多关键词用 `@@`。可写 `@{变量名}` |
+| `varId` | 与 `text` 二选一 | 已声明变量。导入后按变量取值匹配；仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
+| `source` | 否 | `ocr`（默认）或 `node`。写了 `varId` 时不要写 `node` |
 | `matchMode` | 否 | `contains`（默认）\| `exact` \| `similar` |
-| `matchIndex` | 否 | 第几个；默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个 |
+| `matchIndex` | 否 | 第几个；默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。也可写整数 number 变量 `"var_*"` |
 | `searchRegion` | 否 | 限制查找范围 |
 | `ocrMode` | OCR 时必填 | 仅 `source: "ocr"`（默认）可写。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
@@ -47,10 +48,10 @@
 | `nodeClass` | 是 | dump 的 class |
 | `nodeDepth` | 是 | dump 的 depth；根节点为 **1**。可写 `10-15` |
 | `nodeId` | 三选一 | resource-id；动态 id / 空 id 不要写 |
-| `nodeText` | 三选一 | 控件文字 |
+| `nodeText` | 三选一 | 控件文字；可写 `@{变量名}` |
 | `nodeDesc` | 三选一 | content-desc。仅当 `nodeText` 为空时参与匹配 |
 | `textMatch` | 否 | `exact`（默认）\| `contains` |
-| `nodeIndex` | 否 | 第几个；默认 `1`。`0` 也是第一个，`-1` 最后一个 |
+| `nodeIndex` | 否 | 第几个；默认 `1`。`0` 也是第一个，`-1` 最后一个。也可写整数 number 变量 `"var_*"` |
 | `clickMode` | 否 | `gesture`（默认）\| `node` |
 | `searchRegion` | 否 | 限制查找范围 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
@@ -86,7 +87,8 @@
 | `nodeId` | 否 | 稳定 resource-id |
 | `nodeIndex` | 否 | 省略或 `0` 表示第一个匹配；`≥ 1` 第 N 个。不能写 `-1` |
 | `scrollType` | 否 | `row`（默认）\| `page` |
-| `row` | `scrollType=row` 或省略时必填 | 目标行号 |
+| `row` | 与 `varId` 二选一 | `scrollType=row` 或省略时，固定目标行号 |
+| `varId` | 与 `row` 二选一 | 整数 number 变量。导入后走变量控制：运行时把变量值当当前位置，再按方向加减 `scrollInterval` 后滚动并写回 |
 | `scrollInterval` | 否 | 一次滚几行 |
 | `direction` | 否 | `up` `down` `left` `right` |
 

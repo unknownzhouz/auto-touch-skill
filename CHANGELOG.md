@@ -4,6 +4,15 @@ Skill 版本与 `protocolVersion` 分开记录。当前 Skill 为 `1.0.0`，协�
 
 Skill version is tracked separately from `protocolVersion`. Current skill version is `1.0.0`; protocol stays `1.1`.
 
+## Unreleased
+
+- 变量默认关联当前任务；仅当用户明确要求全局变量时写 `scope: global`
+- Variables default to the current job; write `scope: global` only when the user explicitly asks for a global variable
+- 字符串字段可用 `@{变量名}` 插值；结构绑定仍用 `var_*`
+- String fields may interpolate `@{name}`; structural bindings still use `var_*`
+- 延时、循环、序号以及输入/找字/打开网页/滚动行按取值类型区分固定值、随机值和 `var_*`，混写会被拒绝
+- Delay, loop, match index, input, click-text, open-web, and scroll-row distinguish fixed, random, and `var_*` forms; mixed types are rejected
+
 ## 1.0.0 — 2026-12-22
 
 首个公开版本。First public release.

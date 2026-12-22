@@ -7,8 +7,8 @@
 
 1. 坐标是采集分辨率像素，满足 `0 ≤ x < width`、`0 ≤ y < height`。不要写 `x = width` 或百分比。
 2. 区域 `[left,top,right,bottom]` 必须 `left < right`、`top < bottom`，宽高至少 2 px，且不越界。
-3. 手势 / 按下 / 滑动时长：`1 ~ 60000` ms。`delayMs` 上限 `600000`。
-4. 循环次数 `1 ~ 10000`。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
+3. 手势 / 按下 / 滑动时长：`1 ~ 60000` ms。`delayMs` 上限 `600000`。`delayMs` 只能是固定数字、`[min,max]` 或整数 number 变量 `"var_*"`，三者只写一种。
+4. 循环次数 `1 ~ 10000`。`loop` 只能是 `count`、`min+max` 或 `varId` 三者之一。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
 5. 连点 / 区域点击 `intervalMs` `1 ~ 60000`。找图 / 找字 / 节点点击若写了 `duration`，必须小于默认间隔 100 ms。
 6. 手势各点 `durationMs` 之和不能超过 60000。全部节点（含组内）不超过 300。
 7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填。
@@ -34,11 +34,11 @@
 | 项 | 约束 |
 |----|------|
 | `threshold` | `0.5 ~ 0.99`。找图省略时按 `0.85`；`clickColor` / `when.color` 省略时按 `0.95` |
-| `clickText.matchIndex` | 默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2` |
-| `when.text.matchIndex` | 省略按 `0`，同样是第一个。`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2` |
-| `when.image.matchIndex` | 省略按 `0`。`0` / `1` 第一个，`≥ 2` 第 N 个。禁止 `-1` 和 `-2` |
-| `clickNode.nodeIndex` / `when.node.nodeIndex` | 默认 `1`。`0` 也是第一个，`-1` 最后一个 |
-| `extract.nodeIndex` | 省略或 `0` 表示第一个，`-1` 最后一个，`≥ 1` 第 N 个 |
+| `clickText.matchIndex` | 默认 `1`。`0` 或 `1` 都是第一个，`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2`。也可写整数 number 变量 `"var_*"` |
+| `when.text.matchIndex` | 省略按 `0`，同样是第一个。`-1` 最后一个，`≥ 2` 第 N 个。禁止 `-2`。也可写 `"var_*"` |
+| `when.image.matchIndex` | 省略按 `0`。`0` / `1` 第一个，`≥ 2` 第 N 个。禁止 `-1` 和 `-2`。也可写 `"var_*"` |
+| `clickNode.nodeIndex` / `when.node.nodeIndex` | 默认 `1`。`0` 也是第一个，`-1` 最后一个。也可写 `"var_*"` |
+| `extract.nodeIndex` | 省略或 `0` 表示第一个，`-1` 最后一个，`≥ 1` 第 N 个。也可写 `"var_*"` |
 | `scrollRow.nodeIndex` | 省略或 `0` 表示第一个，`≥ 1` 第 N 个。禁止 `-1` |
 | `clickNode` | 必填 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一。优先粘贴 dump 的 `clickNodeDraft` |
 | `extract.mode=node` | 必填 `packageName` + `nodeClass` + `nodeId` + `nodeDepth`。不能按文字或描述提取 |
@@ -46,7 +46,7 @@
 | `nodeText` / `nodeDesc` | 同时填写时运行时只认文字 |
 | `textMatch` | 仅在有 `nodeText` 时有意义；默认全匹配 |
 | `clickColor` | `x` 与 `y` 必须成对出现 |
-| `ocrMode` | OCR 路径必填。`clickText` / `when.text` 在 `source=ocr`（默认）时必须写 `A` `B` `D`；`extract.mode=ocr` 必须写 `A` `B` `C` `D`。`source=node`、`extract.mode=node|fixed` 禁止写 |
+| `ocrMode` | OCR 路径必填。`clickText` / `when.text` 在 `source=ocr`（默认）或使用 `varId` 时必须写 `A` `B` `D`；`extract.mode=ocr` 必须写 `A` `B` `C` `D`。`source=node`、`extract.mode=node|fixed` 禁止写 |
 | dump 为空 | 不要编造节点字段，改 `clickImage` / `clickText` |
 
 包名必须像 `com.example.app`，先用 `tool.py packages` 核对，不要写应用显示名。
@@ -55,12 +55,17 @@
 
 | 项 | 约束 |
 |----|------|
-| `inputText.text` | 非空；与 `textGroup` 只能写一个 |
+| `inputText` | `text`、`textGroup`、`varId` 只能写一个 |
+| `clickText` / `when.text` | `text` 与 `varId` 只能写一个 |
+| `openWeb` | `url` 与 `varId` 只能写一个；`varId` 必须是 text 变量 |
+| `scrollRow.row` / `varId` | `scrollType=row` 时二选一；`varId` 必须是整数 number |
 | `toast.durationMs` | `1 ~ 60000` |
 | `openWeb` / `http.url` | 必须以 `http://` 或 `https://` 开头 |
 | `volume.percent` | 整数 `0 ~ 100` |
 | `vibrate` | `durationMs 50~30000`，`count 1~100`，`intervalMs 1~60000` |
 | `variable` | `add`/`sub`/`mul`/`div` 只用于 `number`；`text` 的 `judge` 只用 `eq`/`ne`。四则 `value` 必须是数字；`div` 禁止 `0` |
+| `variables[].scope` | 省略或 `job`：关联当前任务。只有用户明确要求全局变量时才写 `global`。同一包内 `name` 不能重复 |
+| `@{变量名}` | 只能写在会插值的字符串字段；`name` 必须本包已声明。完整名单见 [05-data-file.md](05-data-file.md) |
 | `http` | GET 不能带 `body`。`headers` / `params` 的值只能是字符串、数字或布尔 |
 | `http.timeoutMs` / `script.timeoutMs` | `1 ~ 60000` |
 | `script` | `code` 与 `scriptPath` 只能写一个；内联代码 ≤ 20000 字 |

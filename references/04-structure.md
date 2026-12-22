@@ -38,9 +38,10 @@
 | `invert` | 可选，`true` 表示取反 |
 | `checkCount` | 四类条件都可写。省略按 `1`，范围 `1 ~ 200` |
 | `checkIntervalMs` | 四类条件都可写。省略按 `500`，范围 `1 ~ 60000` |
-| `matchIndex` | 仅 `image` / `text`。`0` 或 `1` 第一个，`≥ 2` 第 N 个。文字还可写 `-1` 表示最后一个 |
-| `ocrMode` | `text` 且 `source` 为 `ocr`（默认）时必填。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
-| `nodeIndex` | 仅 `node`。省略按 `1`；`0` 也是第一个，`-1` 最后一个 |
+| `matchIndex` | 仅 `image` / `text`。`0` 或 `1` 第一个，`≥ 2` 第 N 个。文字还可写 `-1` 表示最后一个。也可写整数 number 变量 `"var_*"` |
+| `text` / `varId` | `when.text` 二选一。`varId` 仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
+| `ocrMode` | `text` 且走 OCR 时必填，包括写了 `varId`。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
+| `nodeIndex` | 仅 `node`。省略按 `1`；`0` 也是第一个，`-1` 最后一个。也可写整数 number 变量 `"var_*"` |
 
 `node` 条件必须带 `packageName` + `nodeClass` + `nodeDepth`，再加 `nodeId` / `nodeText` / `nodeDesc` 之一，先 dump。可选 `nodeIndex`、`searchRegion`。上面的 `nodeDepth: 8` 只是形状示例。`when.color` 省略 `threshold` 时按 `0.95`。
 

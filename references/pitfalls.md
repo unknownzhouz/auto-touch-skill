@@ -5,7 +5,7 @@
 1. 不要写 `@type` 或内部类名（如 `ActionTypeClickImage`）。
 2. `onSuccess` / `onFail` 必须是对象；跳转用 `{ "type":"goto", "target":"act_x" }`。
 3. 顶层用 `items`，组内用 `actions`。组内不能再套 group。
-4. `delayMs` 是执行前等待。
+4. `delayMs` 是执行前等待。固定数字、随机区间、变量 id 只能写一种。
 5. 找图用小图；全屏截图放 `.capture/`。
 6. 分辨率必须写入；像素坐标相对采集分辨率。
 7. closed 动作禁止写入，名单见 [closed-actions.md](closed-actions.md)。
@@ -17,9 +17,11 @@
 13. `clickNode` 不能只写文字；`extract.mode=node` 必须有稳定 `nodeId`。字段必须来自 dump。缺 `.capture/nodes.json` 或字段对不上 dump 都是 error。
 14. dump 为空不要硬写节点动作。
 15. `protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。
-16. `inputText` 的 `text` 与 `textGroup` 只能二选一。
+16. `inputText` 的 `text`、`textGroup`、`varId` 只能三选一。`clickText` / `when.text` 的 `text` 与 `varId`、`openWeb` 的 `url` 与 `varId`、`scrollRow` 的 `row` 与 `varId` 也都只能写一种。
 17. `when` 只用 `all` / `any`。条件省略 `checkCount` 只查 1 次；图条件 `matchIndex` 不要写 `-1`。
 22. OCR 路径必须显式写 `ocrMode`。`clickText` / `when.text` 写 `A` `B` `D`；只有 `extract.mode=ocr` 可写 `C`。节点文字不要写 `ocrMode`。
+23. 变量默认是任务变量。用户没说全局时不要写 `scope: global`。
+24. 字符串插值写 `@{变量名}`，不要写 `@{var_xxx}`，除非变量 `name` 就是这个 id。`openWeb.url` 和 `extract.mode=fixed` 不会替换插值。要用变量打开网页，写 `openWeb.varId`。
 18. 写入前先读 [constraints.md](constraints.md)。
 19. 模板必须是真实 PNG；假 png、超过 8MB 或边长超过 4096 会被拒绝。
 20. `taskName` 不要写路径分隔符。

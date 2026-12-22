@@ -57,6 +57,7 @@ OPEN_ACTION_TYPES = frozenset(
     }
 )
 NODE_DEPTH_RE = re.compile(r"^[1-9]\d*(?:-[1-9]\d*)?$")
+VAR_INTERP_RE = re.compile(r"@\{([^{}]+)\}")
 KEY_CODES = frozenset(
     {
         "back",
@@ -121,7 +122,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "click": frozenset({"x", "y", "duration"}),
     "swipe": frozenset({"startX", "startY", "endX", "endY", "duration", "startHoldMs", "endHoldMs"}),
     "gesture": frozenset({"points", "duration", "reverse"}),
-    "inputText": frozenset({"text", "textGroup", "replace"}),
+    "inputText": frozenset({"text", "textGroup", "varId", "replace"}),
     "openApp": frozenset({"packageName", "appName"}),
     "closeApp": frozenset({"packageName", "appName"}),
     "key": frozenset({"keyCode"}),
@@ -131,13 +132,13 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "clickArea": frozenset({"region", "stepX", "stepY", "intervalMs", "duration"}),
     "clickAreaRandom": frozenset({"region", "clickCount", "intervalMs", "duration"}),
     "gestureMulti": frozenset({"fingers"}),
-    "clickText": frozenset({"text", "source", "matchMode", "matchIndex", "searchRegion", "ocrMode"}) | RETRY_KEYS,
+    "clickText": frozenset({"text", "varId", "source", "matchMode", "matchIndex", "searchRegion", "ocrMode"}) | RETRY_KEYS,
     "clickColor": frozenset({"color", "threshold", "searchRegion", "x", "y"}) | RETRY_KEYS,
     "clickNode": NODE_KEYS | frozenset({"clickMode", "searchRegion"}) | RETRY_KEYS,
     "scrollRow": frozenset(
-        {"packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex", "scrollType", "direction", "row", "scrollInterval"}
+        {"packageName", "nodeClass", "nodeId", "nodeDepth", "nodeIndex", "scrollType", "direction", "row", "varId", "scrollInterval"}
     ),
-    "openWeb": frozenset({"url"}),
+    "openWeb": frozenset({"url", "varId"}),
     "openWeMiniApp": frozenset({"appId", "appName"}),
     "volume": frozenset({"mode", "percent"}),
     "vibrate": frozenset({"durationMs", "count", "intervalMs"}),
@@ -203,6 +204,9 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("must be object e.g.", "FLOW_OBJECT", "onSuccess/onFail 必须是 {type, target?} 对象。", "references/ir-schema.md"),
     ("must match manifest.resolution", "RESOLUTION_MISMATCH", "让 script.resolution 与 manifest.resolution 保持一致。", "references/ir-schema.md"),
     ("schema:", "SCHEMA", "按 ir-schema.md 与对应动作分册改字段类型、必填项和枚举，不要打开 schema JSON。", "references/ir-schema.md"),
+    ("scope must be job|global", "VAR_SCOPE", "变量默认关联当前任务。只有用户明确要求全局变量时才写 scope=global。", "references/05-data-file.md"),
+    ("undeclared interpolated variable", "VAR_INTERP", "字符串插值写成 @{变量名}，且该 name 必须在本包 variables 里声明。", "references/05-data-file.md"),
+    ("does not interpolate", "VAR_INTERP_UNSUPPORTED", "这个字段运行时不会替换 @{变量名}，改用固定值或已开放的变量写法。", "references/05-data-file.md"),
     (".capture/nodes.json missing", "DUMP_REQUIRED", "先 dump-ui --query <目标> -o ./task_bundle/.capture/nodes.json，再从 stdout 匹配节点抄字段。", "references/playbooks/node-click-flow.md"),
     ("not found in .capture/nodes.json", "DUMP_MISMATCH", "重新 dump-ui --query，并从 stdout 匹配节点粘贴 clickNodeDraft。", "references/playbooks/node-click-flow.md"),
     ("nodes.json is unreadable", "DUMP_UNREADABLE", "重新 dump-ui 覆盖 .capture/nodes.json。", "references/tool.md"),
@@ -224,6 +228,8 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("ocrMode only allowed", "OCR_MODE_PATH", "ocrMode 只写在 OCR 路径上：clickText/when.text 的 source=ocr，或 extract.mode=ocr。", "references/constraints.md"),
     ("ocrMode required", "OCR_MODE_REQUIRED", "OCR 路径必须显式写 ocrMode：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
     ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
+    ("must be var_* of an integer number variable", "VAR_INT", "延时、循环、序号和滚动行要用整数 number 变量，写成 var_*。", "references/05-data-file.md"),
+    ("use only one of", "VAR_MODE", "同一字段的固定值、随机值和变量 id 只能写一种，导入才会选对运行时类型。", "references/05-data-file.md"),
 )
 
 
@@ -383,6 +389,58 @@ def _check_delay_or_duration(
     issues.append(_err(f"{label} must be number or [min,max]"))
 
 
+def _is_var_id(value: Any) -> bool:
+    return isinstance(value, str) and bool(VAR_ID_RE.match(value))
+
+
+def _check_declared_var(
+    var_id: Any,
+    label: str,
+    declared_vars: dict[str, str],
+    issues: list[dict[str, str]],
+    expect: str | None = None,
+) -> bool:
+    if not _is_var_id(var_id):
+        issues.append(_err(f"{label}: invalid var id {var_id!r}"))
+        return False
+    if var_id not in declared_vars:
+        issues.append(_err(f"{label}: dangling variable {var_id}"))
+        return False
+    if expect and declared_vars[var_id] != expect:
+        issues.append(_err(f"{label}: {var_id} must be {expect} variable"))
+        return False
+    return True
+
+
+def _check_int_var(
+    var_id: Any,
+    label: str,
+    declared_vars: dict[str, str],
+    declared_values: dict[str, Any],
+    issues: list[dict[str, str]],
+) -> None:
+    if not _check_declared_var(var_id, label, declared_vars, issues, expect="number"):
+        return
+    raw = declared_values.get(var_id)
+    if isinstance(raw, float) and raw % 1 != 0:
+        issues.append(_err(f"{label}: {var_id} must be var_* of an integer number variable"))
+    elif _is_number(raw) and float(raw) % 1 != 0:
+        issues.append(_err(f"{label}: {var_id} must be var_* of an integer number variable"))
+
+
+def _check_delay_ms(
+    value: Any,
+    label: str,
+    declared_vars: dict[str, str],
+    declared_values: dict[str, Any],
+    issues: list[dict[str, str]],
+) -> None:
+    if _is_var_id(value):
+        _check_int_var(value, label, declared_vars, declared_values, issues)
+        return
+    _check_delay_or_duration(value, label, issues, max_ms=MAX_DELAY_MS)
+
+
 def _check_press_lt_interval(
     duration: Any,
     interval: Any,
@@ -398,9 +456,18 @@ def _check_press_lt_interval(
         issues.append(_err(f"{label}: duration must be < intervalMs ({gap:g}); press longer than interval fails at runtime"))
 
 
-def _check_match_index(value: Any, label: str, issues: list[dict[str, str]]) -> None:
+def _check_match_index(
+    value: Any,
+    label: str,
+    issues: list[dict[str, str]],
+    declared_vars: dict[str, str] | None = None,
+    declared_values: dict[str, Any] | None = None,
+) -> None:
+    if _is_var_id(value):
+        _check_int_var(value, label, declared_vars or {}, declared_values or {}, issues)
+        return
     if not isinstance(value, int) or isinstance(value, bool):
-        issues.append(_err(f"{label} must be integer"))
+        issues.append(_err(f"{label} must be integer or var_*"))
         return
     if value < -1:
         issues.append(_err(f"{label} must be -1 (last), 0 or 1 (first), or >= 2"))
@@ -427,9 +494,80 @@ def _check_ocr_mode(
         issues.append(_err(f"{label}.ocrMode must be {allowed_text}"))
 
 
-def _check_package_name(value: Any, label: str, issues: list[dict[str, str]]) -> None:
+def _has_var_interp(value: Any) -> bool:
+    return isinstance(value, str) and bool(VAR_INTERP_RE.search(value))
+
+
+def _check_var_interp(value: Any, label: str, declared_names: set[str], issues: list[dict[str, str]]) -> None:
+    if not isinstance(value, str) or not value:
+        return
+    names = [item.strip() for item in VAR_INTERP_RE.findall(value)]
+    if "@{" in value and not names:
+        issues.append(_err(f"{label}: interpolated variable must look like @{{name}}"))
+        return
+    for name in names:
+        if not name or name not in declared_names:
+            issues.append(_err(f"{label}: undeclared interpolated variable {name!r}"))
+
+
+def _check_no_var_interp(value: Any, label: str, issues: list[dict[str, str]]) -> None:
+    if _has_var_interp(value) or (isinstance(value, str) and "@{" in value):
+        issues.append(_err(f"{label}: this field does not interpolate @{{name}}"))
+
+
+def _check_node_interp(node: dict[str, Any], label: str, declared_names: set[str], issues: list[dict[str, str]]) -> None:
+    for key in ("packageName", "nodeClass", "nodeId", "nodeText"):
+        _check_var_interp(node.get(key), f"{label}.{key}", declared_names, issues)
+    _check_no_var_interp(node.get("nodeDesc"), f"{label}.nodeDesc", issues)
+    depth = node.get("nodeDepth")
+    if isinstance(depth, str):
+        _check_var_interp(depth, f"{label}.nodeDepth", declared_names, issues)
+
+
+def _check_action_interp(node: dict[str, Any], declared_names: set[str], issues: list[dict[str, str]]) -> None:
+    nid = str(node.get("id"))
+    action_type = node.get("actionType")
+    if action_type in ("inputText", "toast", "clickText"):
+        _check_var_interp(node.get("text"), f"{nid}.text", declared_names, issues)
+    elif action_type == "clickNode":
+        _check_node_interp(node, nid, declared_names, issues)
+    elif action_type == "extract":
+        if node.get("mode") == "node":
+            _check_node_interp(node, nid, declared_names, issues)
+        else:
+            _check_no_var_interp(node.get("text"), f"{nid}.text", issues)
+    elif action_type == "http":
+        _check_var_interp(node.get("url"), f"{nid}.url", declared_names, issues)
+        for map_key in ("headers", "params"):
+            mapping = node.get(map_key)
+            if isinstance(mapping, dict):
+                for key, value in mapping.items():
+                    _check_var_interp(value, f"{nid}.{map_key}.{key}", declared_names, issues)
+        _check_var_interp(node.get("body"), f"{nid}.body", declared_names, issues)
+    elif action_type == "variable" and isinstance(node.get("value"), str):
+        if node.get("op") == "set":
+            _check_var_interp(node.get("value"), f"{nid}.value", declared_names, issues)
+        else:
+            _check_no_var_interp(node.get("value"), f"{nid}.value", issues)
+    elif action_type == "openWeb":
+        _check_no_var_interp(node.get("url"), f"{nid}.url", issues)
+    elif action_type == "scrollRow":
+        for key in ("packageName", "nodeClass", "nodeId"):
+            _check_no_var_interp(node.get(key), f"{nid}.{key}", issues)
+
+
+def _check_package_name(
+    value: Any,
+    label: str,
+    issues: list[dict[str, str]],
+    allow_interp: bool = False,
+    declared_names: set[str] | None = None,
+) -> None:
     if not isinstance(value, str) or not value.strip():
         issues.append(_err(f"{label}: packageName required"))
+        return
+    if allow_interp and _has_var_interp(value):
+        _check_var_interp(value, f"{label}.packageName", declared_names or set(), issues)
         return
     if not PACKAGE_RE.match(value.strip()):
         issues.append(_err(f"{label}: packageName looks invalid: {value!r}"))
@@ -443,25 +581,38 @@ def _check_http_url(value: Any, label: str, issues: list[dict[str, str]]) -> Non
         issues.append(_err(f"{label}: url must start with http:// or https://"))
 
 
-def _check_loop(value: Any, nid: str, issues: list[dict[str, str]]) -> None:
+def _check_loop(
+    value: Any,
+    nid: str,
+    issues: list[dict[str, str]],
+    declared_vars: dict[str, str] | None = None,
+    declared_values: dict[str, Any] | None = None,
+) -> None:
     if not isinstance(value, dict):
         issues.append(_err(f"{nid}.loop must be object"))
         return
-    extra = sorted(set(value) - {"count", "min", "max"})
+    extra = sorted(set(value) - {"count", "min", "max", "varId"})
     if extra:
         issues.append(_err(f"{nid}.loop unknown fields {extra}"))
-    if "count" in value:
-        if not isinstance(value["count"], int) or value["count"] < 1:
+    has_count = "count" in value
+    has_range = "min" in value or "max" in value
+    has_var = "varId" in value
+    if sum((has_count, has_range, has_var)) != 1:
+        issues.append(_err(f"{nid}.loop: use only one of count, min+max, or varId"))
+        return
+    if has_var:
+        _check_int_var(value.get("varId"), f"{nid}.loop.varId", declared_vars or {}, declared_values or {}, issues)
+        return
+    if has_count:
+        if not isinstance(value["count"], int) or isinstance(value["count"], bool) or value["count"] < 1:
             issues.append(_err(f"{nid}.loop.count must be integer >= 1"))
         elif value["count"] > MAX_LOOP:
             issues.append(_err(f"{nid}.loop.count must be <= {MAX_LOOP}"))
-        if "min" in value or "max" in value:
-            issues.append(_err(f"{nid}.loop: use count OR min/max, not both"))
         return
     if "min" not in value or "max" not in value:
         issues.append(_err(f"{nid}.loop requires count or min+max"))
         return
-    if not isinstance(value["min"], int) or not isinstance(value["max"], int):
+    if not isinstance(value["min"], int) or not isinstance(value["max"], int) or isinstance(value["min"], bool) or isinstance(value["max"], bool):
         issues.append(_err(f"{nid}.loop.min/max must be integers"))
         return
     if value["min"] < 1 or value["max"] < 1 or value["min"] > value["max"]:
@@ -535,21 +686,31 @@ def _check_node_fields(
     nid: str,
     issues: list[dict[str, str]],
     require_pkg_class: bool,
+    allow_interp: bool = False,
+    declared_names: set[str] | None = None,
+    declared_vars: dict[str, str] | None = None,
+    declared_values: dict[str, Any] | None = None,
 ) -> None:
     if require_pkg_class:
-        _check_package_name(node.get("packageName"), nid, issues)
+        _check_package_name(node.get("packageName"), nid, issues, allow_interp, declared_names)
         _require_str(node, "nodeClass", nid, issues)
     elif "packageName" in node:
-        _check_package_name(node.get("packageName"), nid, issues)
+        _check_package_name(node.get("packageName"), nid, issues, allow_interp, declared_names)
     if "textMatch" in node and node.get("textMatch") not in ("exact", "contains"):
         issues.append(_err(f"{nid}.textMatch must be exact|contains"))
     if "textMatch" in node and not (isinstance(node.get("nodeText"), str) and node.get("nodeText").strip()):
         issues.append(_warn(f"{nid}: textMatch has no effect without nodeText"))
     if "nodeIndex" in node:
-        _check_match_index(node.get("nodeIndex"), f"{nid}.nodeIndex", issues)
+        _check_match_index(
+            node.get("nodeIndex"),
+            f"{nid}.nodeIndex",
+            issues,
+            declared_vars,
+            declared_values,
+        )
     if "nodeDepth" in node:
         depth = node.get("nodeDepth")
-        if isinstance(depth, int):
+        if isinstance(depth, int) and not isinstance(depth, bool):
             if depth < 1:
                 issues.append(_err(f"{nid}.nodeDepth must be >= 1 (root is 1)"))
         elif isinstance(depth, str) and NODE_DEPTH_RE.match(depth.strip()):
@@ -558,6 +719,8 @@ def _check_node_fields(
                 start_s, end_s = raw.split("-", 1)
                 if int(start_s) > int(end_s):
                     issues.append(_err(f"{nid}.nodeDepth range start must be <= end"))
+        elif allow_interp and _has_var_interp(depth):
+            _check_var_interp(depth, f"{nid}.nodeDepth", declared_names or set(), issues)
         else:
             issues.append(_err(f"{nid}.nodeDepth must be int >= 1 or range string like 10-15"))
 
@@ -570,6 +733,9 @@ def _check_when(
     bundle: Path,
     referenced_images: set[str],
     issues: list[dict[str, str]],
+    declared_names: set[str] | None = None,
+    declared_vars: dict[str, str] | None = None,
+    declared_values: dict[str, Any] | None = None,
 ) -> None:
     if not isinstance(when, dict):
         issues.append(_err(f"{nid}.when must be object"))
@@ -607,30 +773,38 @@ def _check_when(
             if "searchRegion" in item:
                 _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
             if "matchIndex" in item:
-                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues)
+                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues, declared_vars, declared_values)
                 if item.get("matchIndex") == -1:
                     issues.append(_err(f"{label}: when.image matchIndex cannot be -1"))
         elif typ == "text":
             extra_i = sorted(
-                set(item) - {"type", "text", "source", "matchMode", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
+                set(item) - {"type", "text", "varId", "source", "matchMode", "searchRegion", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
             )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
-            if not isinstance(item.get("text"), str) or not item.get("text"):
-                issues.append(_err(f"{label}: text required"))
-            if item.get("source") not in (None, "ocr", "node"):
+            has_var = _is_var_id(item.get("varId"))
+            has_text = isinstance(item.get("text"), str) and bool(item.get("text"))
+            if has_var == has_text:
+                issues.append(_err(f"{label}: use only one of text or varId"))
+            if has_var:
+                _check_declared_var(item.get("varId"), f"{label}.varId", declared_vars or {}, issues)
+                if "source" in item and item.get("source") != "ocr":
+                    issues.append(_err(f"{label}: varId still uses OCR; do not write source=node"))
+            else:
+                _check_var_interp(item.get("text"), f"{label}.text", declared_names or set(), issues)
+            if not has_var and item.get("source") not in (None, "ocr", "node"):
                 issues.append(_err(f"{label}.source must be ocr|node"))
             if item.get("matchMode") not in (None, "exact", "contains", "similar"):
                 issues.append(_err(f"{label}.matchMode must be exact|contains|similar"))
             if "searchRegion" in item:
                 _check_region(item.get("searchRegion"), width, height, f"{label}.searchRegion", issues)
             if "matchIndex" in item:
-                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues)
+                _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues, declared_vars, declared_values)
             _check_ocr_mode(
                 item,
                 label,
                 issues,
-                ocr_path=item.get("source") in (None, "ocr"),
+                ocr_path=has_var or item.get("source") in (None, "ocr"),
                 allowed=OCR_MODE_TEXT,
             )
         elif typ == "color":
@@ -669,7 +843,17 @@ def _check_when(
             )
             if extra_i:
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
-            _check_node_fields(item, label, issues, True)
+            _check_node_fields(
+                item,
+                label,
+                issues,
+                True,
+                allow_interp=True,
+                declared_names=declared_names,
+                declared_vars=declared_vars,
+                declared_values=declared_values,
+            )
+            _check_node_interp(item, label, declared_names or set(), issues)
             if not any(isinstance(item.get(k), str) and str(item.get(k)).strip() for k in ("nodeId", "nodeText", "nodeDesc")):
                 issues.append(_err(f"{label}: node condition requires nodeId or nodeText or nodeDesc"))
             if "nodeDepth" not in item:
@@ -1042,6 +1226,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         issues.append(_err(f"script.items must have <= {MAX_ITEMS} top-level nodes"))
 
     declared_vars: dict[str, str] = {}
+    declared_var_values: dict[str, Any] = {}
+    declared_var_names: set[str] = set()
     variables = script.get("variables")
     if variables is not None:
         if not isinstance(variables, list):
@@ -1051,7 +1237,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 if not isinstance(var, dict):
                     issues.append(_err(f"variables[{idx}] must be object"))
                     continue
-                extra = sorted(set(var) - {"id", "name", "type", "value"})
+                extra = sorted(set(var) - {"id", "name", "type", "value", "scope"})
                 if extra:
                     issues.append(_err(f"variables[{idx}] unknown fields {extra}"))
                 vid = var.get("id")
@@ -1064,10 +1250,22 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     issues.append(_err(f"{vid}.type must be text|number"))
                 else:
                     declared_vars[vid] = str(var.get("type"))
+                    if "value" in var:
+                        declared_var_values[vid] = var.get("value")
                 if var.get("type") == "number" and "value" in var and not _is_number(var.get("value")):
                     issues.append(_err(f"{vid}.value must be a JSON number when type=number"))
                 elif var.get("type") == "text" and "value" in var and not isinstance(var.get("value"), str):
                     issues.append(_err(f"{vid}.value must be string when type=text"))
+                if "scope" in var and var.get("scope") not in ("job", "global"):
+                    issues.append(_err(f"{vid}.scope must be job|global"))
+                name = var.get("name")
+                if name is not None and (not isinstance(name, str) or not name.strip()):
+                    issues.append(_err(f"{vid}.name must be a non-empty string"))
+                else:
+                    resolved_name = name.strip() if isinstance(name, str) and name.strip() else vid
+                    if resolved_name in declared_var_names:
+                        issues.append(_err(f"duplicate variable name: {resolved_name}"))
+                    declared_var_names.add(resolved_name)
 
     declared_groups: set[str] = set()
     referenced_files: set[str] = set()
@@ -1152,15 +1350,26 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     def walk_action(node: dict[str, Any], in_group: bool) -> None:
         nid = str(node.get("id"))
         if "delayMs" in node:
-            _check_delay_or_duration(node.get("delayMs"), f"{nid}.delayMs", issues, max_ms=MAX_DELAY_MS)
+            _check_delay_ms(node.get("delayMs"), f"{nid}.delayMs", declared_vars, declared_var_values, issues)
         if "loop" in node:
-            _check_loop(node.get("loop"), nid, issues)
+            _check_loop(node.get("loop"), nid, issues, declared_vars, declared_var_values)
         if "enabled" in node and not isinstance(node.get("enabled"), bool):
             issues.append(_err(f"{nid}.enabled must be boolean"))
         if "name" in node and not isinstance(node.get("name"), str):
             issues.append(_err(f"{nid}.name must be string"))
         if "when" in node:
-            _check_when(node.get("when"), nid, width, height, bundle, referenced_images, issues)
+            _check_when(
+                node.get("when"),
+                nid,
+                width,
+                height,
+                bundle,
+                referenced_images,
+                issues,
+                declared_var_names,
+                declared_vars,
+                declared_var_values,
+            )
 
         if node.get("itemType") == "group" or (
             not in_group and node.get("actions") and not node.get("actionType")
@@ -1244,15 +1453,19 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         elif action_type == "inputText":
             has_text = isinstance(node.get("text"), str) and bool(str(node.get("text")))
             group_id = node.get("textGroup")
-            if not has_text and not group_id:
-                issues.append(_err(f"{nid}: inputText requires non-empty text or textGroup"))
+            has_var = _is_var_id(node.get("varId"))
+            chosen = sum((has_text, bool(group_id), has_var))
+            if chosen != 1:
+                issues.append(_err(f"{nid}: inputText use only one of text, textGroup, or varId"))
             if isinstance(node.get("text"), str) and not node.get("text"):
                 issues.append(_err(f"{nid}: inputText.text must be non-empty"))
-            if has_text and group_id:
-                issues.append(_err(f"{nid}: inputText use text OR textGroup, not both"))
             if group_id:
                 if not isinstance(group_id, str) or group_id not in declared_groups:
                     issues.append(_err(f"{nid}.textGroup dangling: {group_id!r}"))
+            if has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues)
+            elif "varId" in node:
+                issues.append(_err(f"{nid}.varId invalid: {node.get('varId')!r}"))
             if "replace" in node and not isinstance(node.get("replace"), bool):
                 issues.append(_err(f"{nid}.replace must be boolean"))
         elif action_type in ("openApp", "closeApp"):
@@ -1391,21 +1604,27 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     else:
                         issues.append(_err(f"{label}.type must be click|swipe|gesture|clickContinue"))
         elif action_type == "clickText":
-            if not isinstance(node.get("text"), str) or not node.get("text"):
-                issues.append(_err(f"{nid}: clickText requires text"))
-            if node.get("source") not in (None, "ocr", "node"):
+            has_var = _is_var_id(node.get("varId"))
+            has_text = isinstance(node.get("text"), str) and bool(node.get("text"))
+            if has_var == has_text:
+                issues.append(_err(f"{nid}: clickText use only one of text or varId"))
+            if has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues)
+                if "source" in node and node.get("source") != "ocr":
+                    issues.append(_err(f"{nid}: clickText varId still uses OCR; do not write source=node"))
+            elif node.get("source") not in (None, "ocr", "node"):
                 issues.append(_err(f"{nid}.source must be ocr|node"))
             if node.get("matchMode") not in (None, "exact", "contains", "similar"):
                 issues.append(_err(f"{nid}.matchMode must be exact|contains|similar"))
             if "matchIndex" in node:
-                _check_match_index(node.get("matchIndex"), f"{nid}.matchIndex", issues)
+                _check_match_index(node.get("matchIndex"), f"{nid}.matchIndex", issues, declared_vars, declared_var_values)
             if "searchRegion" in node:
                 _check_region(node.get("searchRegion"), width, height, f"{nid}.searchRegion", issues)
             _check_ocr_mode(
                 node,
                 nid,
                 issues,
-                ocr_path=node.get("source") in (None, "ocr"),
+                ocr_path=has_var or node.get("source") in (None, "ocr"),
                 allowed=OCR_MODE_TEXT,
             )
             _check_retry(node, nid, issues)
@@ -1425,7 +1644,16 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     issues.append(_err(f"{nid}.threshold must be 0.5~0.99"))
             _check_retry(node, nid, issues)
         elif action_type == "clickNode":
-            _check_node_fields(node, nid, issues, True)
+            _check_node_fields(
+                node,
+                nid,
+                issues,
+                True,
+                allow_interp=True,
+                declared_names=declared_var_names,
+                declared_vars=declared_vars,
+                declared_values=declared_var_values,
+            )
             if not any(isinstance(node.get(k), str) and str(node.get(k)).strip() for k in ("nodeId", "nodeText", "nodeDesc")):
                 issues.append(_err(f"{nid}: clickNode requires nodeId or nodeText or nodeDesc from dump; package+class alone is too broad"))
             if "nodeDepth" not in node:
@@ -1452,14 +1680,32 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}.scrollType must be row|page"))
             if node.get("direction") not in (None, "up", "down", "left", "right"):
                 issues.append(_err(f"{nid}.direction must be up|down|left|right"))
-            if node.get("scrollType") in (None, "row") and "row" not in node:
-                issues.append(_err(f"{nid}: scrollType=row requires row"))
-            if "row" in node and (not isinstance(node.get("row"), int) or node["row"] < 0):
+            if node.get("scrollType") in (None, "row"):
+                has_var = _is_var_id(node.get("varId"))
+                has_row = isinstance(node.get("row"), int) and not isinstance(node.get("row"), bool)
+                if has_var == has_row:
+                    issues.append(_err(f"{nid}: scrollType=row use only one of row or varId"))
+                if has_var:
+                    _check_int_var(node.get("varId"), f"{nid}.varId", declared_vars, declared_var_values, issues)
+                elif "varId" in node:
+                    issues.append(_err(f"{nid}.varId invalid: {node.get('varId')!r}"))
+            elif "varId" in node:
+                issues.append(_err(f"{nid}: scrollType=page must not write varId"))
+            if "row" in node and (not isinstance(node.get("row"), int) or isinstance(node.get("row"), bool) or node["row"] < 0):
                 issues.append(_err(f"{nid}.row must be integer >= 0"))
             if "scrollInterval" in node and (not isinstance(node.get("scrollInterval"), int) or node["scrollInterval"] < 1):
                 issues.append(_err(f"{nid}.scrollInterval must be integer >= 1"))
         elif action_type == "openWeb":
-            _check_http_url(node.get("url"), nid, issues)
+            has_var = _is_var_id(node.get("varId"))
+            has_url = isinstance(node.get("url"), str) and bool(str(node.get("url")).strip())
+            if has_var == has_url:
+                issues.append(_err(f"{nid}: openWeb use only one of url or varId"))
+            if has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="text")
+            elif has_url:
+                _check_http_url(node.get("url"), nid, issues)
+            if has_url:
+                _check_no_var_interp(node.get("url"), f"{nid}.url", issues)
         elif action_type == "openWeMiniApp":
             _require_str(node, "appId", nid, issues)
         elif action_type == "volume":
@@ -1523,7 +1769,13 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 allowed=OCR_MODE_EXTRACT,
             )
             if mode == "node":
-                _check_package_name(node.get("packageName"), nid, issues)
+                _check_package_name(
+                    node.get("packageName"),
+                    nid,
+                    issues,
+                    allow_interp=True,
+                    declared_names=declared_var_names,
+                )
                 _require_str(node, "nodeClass", nid, issues)
                 node_id = _require_str(node, "nodeId", nid, issues)
                 if node_id is None:
@@ -1541,10 +1793,18 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                             start_s, end_s = raw.split("-", 1)
                             if int(start_s) > int(end_s):
                                 issues.append(_err(f"{nid}.nodeDepth range start must be <= end"))
+                    elif _has_var_interp(depth):
+                        _check_var_interp(depth, f"{nid}.nodeDepth", declared_var_names, issues)
                     else:
                         issues.append(_err(f"{nid}.nodeDepth must be int >= 1 or range string like 10-15"))
                 if "nodeIndex" in node:
-                    _check_match_index(node.get("nodeIndex"), f"{nid}.nodeIndex", issues)
+                    _check_match_index(
+                        node.get("nodeIndex"),
+                        f"{nid}.nodeIndex",
+                        issues,
+                        declared_vars,
+                        declared_var_values,
+                    )
         elif action_type == "http":
             if node.get("method") not in ("get", "post"):
                 issues.append(_err(f"{nid}.method must be get|post"))
@@ -1587,6 +1847,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     else:
                         script_files.add(path)
 
+        if node.get("actionType"):
+            _check_action_interp(node, declared_var_names, issues)
         check_flow(node, "onSuccess")
         check_flow(node, "onFail")
 
@@ -1685,15 +1947,19 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
 
     def node_in_dump(node: dict[str, Any]) -> bool:
         for dumped in dump_nodes:
-            if dumped.get("packageName") != node.get("packageName"):
+            if not _has_var_interp(node.get("packageName")) and dumped.get("packageName") != node.get("packageName"):
                 continue
-            if dumped.get("nodeClass") != node.get("nodeClass"):
+            if not _has_var_interp(node.get("nodeClass")) and dumped.get("nodeClass") != node.get("nodeClass"):
                 continue
-            if "nodeDepth" in node and not depth_matches(node.get("nodeDepth"), dumped.get("nodeDepth", dumped.get("depth"))):
+            if (
+                "nodeDepth" in node
+                and not _has_var_interp(node.get("nodeDepth"))
+                and not depth_matches(node.get("nodeDepth"), dumped.get("nodeDepth", dumped.get("depth")))
+            ):
                 continue
-            if node.get("nodeId") and dumped.get("nodeId") != node.get("nodeId"):
+            if node.get("nodeId") and not _has_var_interp(node.get("nodeId")) and dumped.get("nodeId") != node.get("nodeId"):
                 continue
-            if node.get("nodeText") and not _text_matches(
+            if node.get("nodeText") and not _has_var_interp(node.get("nodeText")) and not _text_matches(
                 str(node.get("nodeText")),
                 str(dumped.get("nodeText") or ""),
                 str(node.get("textMatch") or "exact"),

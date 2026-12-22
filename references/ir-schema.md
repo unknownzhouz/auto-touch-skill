@@ -41,7 +41,7 @@ task_bundle/
 | `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |
 | `resolution` | object | 必填；`{ width, height }` 像素，须与 manifest 一致 |
 | `dpi` | number | 可选 |
-| `variables` | array | 可选；`{ id: var_*, type: text\|number, name?, value? }` |
+| `variables` | array | 可选；`{ id: var_*, type: text\|number, name?, value?, scope? }`。`scope` 省略为 `job`；仅用户明确要求时写 `global`。字符串插值写 `@{name}`，见 [05-data-file.md](05-data-file.md) |
 | `textGroups` | array | 可选；`{ id: tg_*, file: files/..., name? }` |
 | `items` | array | 顶层节点列表 |
 
@@ -55,8 +55,8 @@ OCR 路径必须显式写 `ocrMode`，见 [constraints.md](constraints.md)。
 | `itemType` | 顶层必填：`action` \| `group`。组内子节点默认为 action，可省略 `itemType` |
 | `id` | 全局唯一。动作 `act_*`，分组 `grp_*`（推荐语义 slug） |
 | `name` | 显示名，可中文 |
-| `delayMs` | 执行**前**等待 ms；number 或 `[min,max]` |
-| `loop` | `{ "count": n }` 或 `{ "min": a, "max": b }`，n/a/b ≥ 1 |
+| `delayMs` | 执行**前**等待。三种写法只选一种：固定 number、随机 `[min,max]`、或整数 number 变量 `"var_*"` |
+| `loop` | 三种写法只选一种：`{ "count": n }`、`{ "min": a, "max": b }`、或 `{ "varId": "var_*" }`。变量必须是整数 number |
 | `onSuccess` / `onFail` | **对象**，见下「成功/失败流」 |
 | `actionType` | 仅 action；见 action-catalog |
 | `actions` | 仅 group：子动作数组 |

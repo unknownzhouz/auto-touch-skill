@@ -383,6 +383,157 @@ class ValidateNegativeTest(unittest.TestCase):
         self._use_protocol_11(data)
         self.assertIn("only works on number variables", self._assert_fail())
 
+    def test_accept_global_variable_scope(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_round", "name": "轮次", "type": "number", "value": 0},
+            {"id": "var_token", "name": "口令", "type": "text", "value": "", "scope": "global"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "variable",
+            "varId": "var_token",
+            "op": "set",
+            "value": "ok",
+        }
+        self._use_protocol_11(data)
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_invalid_variable_scope(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_round", "name": "轮次", "type": "number", "value": 0, "scope": "shared"},
+        ]
+        self._use_protocol_11(data)
+        self.assertIn("scope must be job|global", self._assert_fail())
+
+    def test_reject_duplicate_variable_name(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_round", "name": "次数", "type": "number", "value": 0},
+            {"id": "var_count", "name": "次数", "type": "number", "value": 1, "scope": "global"},
+        ]
+        self._use_protocol_11(data)
+        self.assertIn("duplicate variable name", self._assert_fail())
+
+    def test_accept_variable_interpolation(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_title", "name": "标题", "type": "text", "value": "登录"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "toast",
+            "text": "当前 @{标题}",
+        }
+        self._use_protocol_11(data)
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_undeclared_interpolation(self) -> None:
+        data = self._script()
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "toast",
+            "text": "当前 @{标题}",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("undeclared interpolated variable", self._assert_fail())
+
+    def test_reject_open_web_interpolation(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_url", "name": "网址", "type": "text", "value": "https://example.com"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "openWeb",
+            "url": "https://example.com/@{网址}",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("does not interpolate", self._assert_fail())
+
+    def test_accept_typed_variable_bindings(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_wait", "name": "等待", "type": "number", "value": 800},
+            {"id": "var_times", "name": "次数", "type": "number", "value": 2},
+            {"id": "var_idx", "name": "序号", "type": "number", "value": 1},
+            {"id": "var_word", "name": "关键词", "type": "text", "value": "登录"},
+            {"id": "var_url", "name": "网址", "type": "text", "value": "https://example.com"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "clickText",
+            "varId": "var_word",
+            "ocrMode": "A",
+            "matchIndex": "var_idx",
+            "delayMs": "var_wait",
+            "loop": {"varId": "var_times"},
+        }
+        self._use_protocol_11(data)
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_mixed_delay_and_loop_types(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_wait", "name": "等待", "type": "number", "value": 500}]
+        data["items"][1]["delayMs"] = "var_missing"
+        self._use_protocol_11(data)
+        self.assertIn("dangling variable", self._assert_fail())
+
+        data = self._script()
+        data["variables"] = [{"id": "var_wait", "name": "等待", "type": "number", "value": 500}]
+        data["items"][1]["loop"] = {"count": 2, "varId": "var_wait"}
+        self._use_protocol_11(data)
+        self.assertIn("use only one of count, min+max, or varId", self._assert_fail())
+
+    def test_reject_input_and_open_web_mixed_types(self) -> None:
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_word", "name": "关键词", "type": "text", "value": "登录"},
+            {"id": "var_url", "name": "网址", "type": "text", "value": "https://example.com"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "inputText",
+            "text": "登录",
+            "varId": "var_word",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("use only one of text, textGroup, or varId", self._assert_fail())
+
+        data = self._script()
+        data["variables"] = [
+            {"id": "var_url", "name": "网址", "type": "text", "value": "https://example.com"},
+        ]
+        data["items"][1] = {
+            "itemType": "action",
+            "id": "act_tap",
+            "actionType": "openWeb",
+            "url": "https://example.com",
+            "varId": "var_url",
+        }
+        self._use_protocol_11(data)
+        self.assertIn("use only one of url or varId", self._assert_fail())
+
+    def test_reject_decimal_var_for_delay(self) -> None:
+        data = self._script()
+        data["variables"] = [{"id": "var_wait", "name": "等待", "type": "number", "value": 1.5}]
+        data["items"][1]["delayMs"] = "var_wait"
+        self._use_protocol_11(data)
+        self.assertIn("integer number variable", self._assert_fail())
+
 
 class ValidateClickNodeTest(unittest.TestCase):
     def setUp(self) -> None:

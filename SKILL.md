@@ -52,7 +52,9 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 6. 仅操作用户授权设备。拒绝验证码绕过、支付、盗号、未授权自动化。
 7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 还必须有稳定 `nodeId`。
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。
-9. OCR 路径必须显式写 `ocrMode`：`clickText` / `when.text` 写 `A` `B` `D`，`extract.mode=ocr` 写 `A` `B` `C` `D`。节点文字不要写。
+9. OCR 路径必须显式写 `ocrMode`：`clickText` / `when.text` 写 `A` `B` `D`，包括使用 `varId` 时；`extract.mode=ocr` 写 `A` `B` `C` `D`。节点文字不要写。
+10. 变量默认关联当前任务。用户明确要求全局变量时，才在该变量上写 `"scope": "global"`。
+11. 结构绑定用 `var_*`；字符串插值用 `@{变量名}`。同一字段若有固定/随机/变量多种类型，只写一种，见 [05-data-file.md](references/05-data-file.md)。
 
 ## 场景路由（先匹配意图，再读最少文件）
 
