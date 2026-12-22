@@ -1,6 +1,6 @@
 # Playbook：增量修改已有任务
 
-协议见 [ir-schema.md](../ir-schema.md)。边界见 [constraints.md](../constraints.md)。换成点击类动作时先走 [choose-locator.md](choose-locator.md)。
+换成点击类动作时先走 [choose-locator.md](choose-locator.md)。
 
 用户说「改第 3 步」「把点击换成点图」「失败后跳回去」时，改已有 bundle，不要无故重写整份脚本。
 

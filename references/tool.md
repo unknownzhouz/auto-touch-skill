@@ -2,6 +2,14 @@
 
 `SKILL_ROOT` 是含 `SKILL.md` 的目录。解释器需要 Python 3.10+。多设备时把 `--serial <id>` 放在**子命令前面**，或设置 `ADB_SERIAL`。
 
+设备约定：
+
+- 先 `info`，再写坐标；横竖屏变化后重新 `info` + `capture`
+- `dump-ui` 必须带 `--query`；depth 根为 **1**
+- `-o` 保存完整树给 `validate`；对话里只使用匹配结果
+- 包名用 `packages` 或 `current-app`，不要写应用显示名
+- 用户需把手机停在目标页，并保持亮屏、已授权 USB 调试
+
 先跑环境检查：
 
 ```bash

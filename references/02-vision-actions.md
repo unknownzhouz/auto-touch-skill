@@ -1,7 +1,6 @@
 # 识别与节点动作
 
-公共字段见 [ir-schema.md](ir-schema.md)，边界见 [constraints.md](constraints.md)。  
-先走 [playbooks/choose-locator.md](playbooks/choose-locator.md)。`clickNode` / `scrollRow` 必须先 `tool.py dump-ui --query`，只用 stdout 匹配节点。完整步骤见 [playbooks/node-click-flow.md](playbooks/node-click-flow.md)、[playbooks/click-text-flow.md](playbooks/click-text-flow.md)、[playbooks/scroll-list.md](playbooks/scroll-list.md)、[playbooks/crop-click-image.md](playbooks/crop-click-image.md)。
+`clickNode` / `scrollRow` 必须先 `tool.py dump-ui --query`，只用 stdout 匹配节点。
 
 ## clickImage
 
@@ -28,7 +27,7 @@
 | `ocrMode` | OCR 时必填 | 仅 `source: "ocr"`（默认）可写。必须显式写 `A` `B` `D`。`source: "node"` 不要写 |
 | `checkCount` / `checkIntervalMs` / `duration` | 否 | 重试与按下 |
 
-游戏 / WebView / 无节点页面优先 `ocr`。标准控件页可试 `source: "node"`。
+游戏 / WebView / dump 空：用 `source: "ocr"`，并按页面实测写 `ocrMode`。标准控件且 dump 有稳定文字：可先改走 `clickNode`，或试 `source: "node"`。`text` 用完整可见文案；必须整词相等才写 `exact`。
 
 ## clickColor
 
@@ -43,6 +42,8 @@
 ## clickNode
 
 运行时必须同时有 `packageName` 和 `nodeClass`。`nodeDepth` 必填，从 dump 的 `depth` 抄写。
+
+先 `dump-ui --query`，从 stdout 选一个匹配节点。优先粘贴 `clickNodeDraft`，再补 `id` / `name` / 流字段。没有 draft 时原样抄 `packageName`、`nodeClass`、`nodeDepth`，以及稳定的 `nodeId` 或 `nodeText` / `nodeDesc`。有稳定 `nodeId` 就优先用 id；无文字的图标按钮用 `nodeDesc`，且不要填 `nodeText`。多个相同节点再写 `nodeIndex` 或 `searchRegion`。不要把完整 `nodes.json` 读进对话，也不要看截图猜这些字段。
 
 | 字段 | 必填 | 说明 |
 |------|------|------|

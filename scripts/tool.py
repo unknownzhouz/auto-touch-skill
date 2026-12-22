@@ -204,10 +204,10 @@ def _warn(message: str) -> dict[str, str]:
 
 
 HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
-    ("nodeDepth", "NODE_DEPTH", "从 dump 抄 depth 写入 nodeDepth，根节点为 1。", "references/playbooks/node-click-flow.md"),
-    ("too broad", "NODE_TOO_BROAD", "补 nodeId 或 nodeText 或 nodeDesc，不要只写包名和类名。", "references/playbooks/node-click-flow.md"),
+    ("nodeDepth", "NODE_DEPTH", "从 dump 抄 depth 写入 nodeDepth，根节点为 1。", "references/02-vision-actions.md"),
+    ("too broad", "NODE_TOO_BROAD", "补 nodeId 或 nodeText 或 nodeDesc，不要只写包名和类名。", "references/02-vision-actions.md"),
     ("packageName required", "NODE_PACKAGE", "clickNode/scrollRow 必须带 dump 来的 packageName。", "references/playbooks/choose-locator.md"),
-    ("nodeClass required", "NODE_CLASS", "clickNode/scrollRow 必须带 dump 来的 nodeClass。", "references/playbooks/node-click-flow.md"),
+    ("nodeClass required", "NODE_CLASS", "clickNode/scrollRow 必须带 dump 来的 nodeClass。", "references/02-vision-actions.md"),
     ("duration must be < intervalMs", "CLICK_INTERVAL", "把 duration 改到小于 intervalMs；省略间隔时按 100ms 比较。", "references/constraints.md"),
     ("requires stepX", "AREA_STEP", "clickArea 必须写 stepX/stepY，且都 >= 8。", "references/constraints.md"),
     ("not open", "CLOSED_ACTION", "改用开放枚举中的 actionType，closed 名单见 closed-actions.md。", "references/closed-actions.md"),
@@ -220,11 +220,11 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("must be object e.g.", "FLOW_OBJECT", "onSuccess/onFail 必须是 {type, target?} 对象。", "references/ir-schema.md"),
     ("must match manifest.resolution", "RESOLUTION_MISMATCH", "让 script.resolution 与 manifest.resolution 保持一致。", "references/ir-schema.md"),
     ("schema:", "SCHEMA", "按 ir-schema.md 与对应动作分册改字段类型、必填项和枚举，不要打开 schema JSON。", "references/ir-schema.md"),
-    ("scope must be job|global", "VAR_SCOPE", "变量默认关联当前任务。只有用户明确要求全局变量时才写 scope=global。", "references/05-data-file.md"),
-    ("undeclared interpolated variable", "VAR_INTERP", "字符串插值写成 @{变量名}，且该 name 必须在本包 variables 里声明。", "references/05-data-file.md"),
-    ("does not interpolate", "VAR_INTERP_UNSUPPORTED", "这个字段运行时不会替换 @{变量名}，改用固定值或已开放的变量写法。", "references/05-data-file.md"),
-    (".capture/nodes.json missing", "DUMP_REQUIRED", "先 dump-ui --query <目标> -o ./task_bundle/.capture/nodes.json，再从 stdout 匹配节点抄字段。", "references/playbooks/node-click-flow.md"),
-    ("not found in .capture/nodes.json", "DUMP_MISMATCH", "重新 dump-ui --query，并从 stdout 匹配节点粘贴 clickNodeDraft。", "references/playbooks/node-click-flow.md"),
+    ("scope must be job|global", "VAR_SCOPE", "变量默认关联当前任务。只有用户明确要求全局变量时才写 scope=global。", "references/05-variables.md"),
+    ("undeclared interpolated variable", "VAR_INTERP", "字符串插值写成 @{变量名}，且该 name 必须在本包 variables 里声明。", "references/05-variables.md"),
+    ("does not interpolate", "VAR_INTERP_UNSUPPORTED", "这个字段运行时不会替换 @{变量名}，改用固定值或已开放的变量写法。", "references/05-variables.md"),
+    (".capture/nodes.json missing", "DUMP_REQUIRED", "先 dump-ui --query <目标> -o ./task_bundle/.capture/nodes.json，再从 stdout 匹配节点抄字段。", "references/02-vision-actions.md"),
+    ("not found in .capture/nodes.json", "DUMP_MISMATCH", "重新 dump-ui --query，并从 stdout 匹配节点粘贴 clickNodeDraft。", "references/02-vision-actions.md"),
     ("nodes.json is unreadable", "DUMP_UNREADABLE", "重新 dump-ui 覆盖 .capture/nodes.json。", "references/tool.md"),
     ("nodes.json has no nodes", "DUMP_EMPTY", "dump 为空时改用 clickImage 或 clickText。", "references/playbooks/choose-locator.md"),
     ("must match script.protocolVersion", "PROTOCOL_MISMATCH", "让 manifest.protocolVersion 与 script.protocolVersion 保持一致。", "references/ir-schema.md"),
@@ -244,8 +244,8 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("ocrMode only allowed", "OCR_MODE_PATH", "ocrMode 只写在 OCR 路径上：clickText/when.text 的 source=ocr，或 extract.mode=ocr。", "references/constraints.md"),
     ("ocrMode required", "OCR_MODE_REQUIRED", "OCR 路径必须显式写 ocrMode：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
     ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
-    ("must be var_* of an integer number variable", "VAR_INT", "延时、循环、序号和滚动行要用整数 number 变量，写成 var_*。", "references/05-data-file.md"),
-    ("use only one of", "VAR_MODE", "同一字段的固定值、随机值和变量 id 只能写一种，导入才会选对运行时类型。", "references/05-data-file.md"),
+    ("must be var_* of an integer number variable", "VAR_INT", "延时、循环、序号和滚动行要用整数 number 变量，写成 var_*。", "references/05-variables.md"),
+    ("use only one of", "VAR_MODE", "同一字段的固定值、随机值和变量 id 只能写一种，导入才会选对运行时类型。", "references/05-variables.md"),
 )
 
 

@@ -1,7 +1,6 @@
 # 应用、输入与设备
 
-公共字段见 [ir-schema.md](ir-schema.md)。边界见 [constraints.md](constraints.md)。  
-包名用 `tool.py packages` 或 `tool.py current-app`。输入前如何点中输入框见 [playbooks/form-input.md](playbooks/form-input.md)。
+包名用 `tool.py packages` 或 `tool.py current-app`。
 
 ## openApp / closeApp
 

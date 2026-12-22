@@ -1,6 +1,6 @@
 # Playbook：截区域做点击图片模板
 
-定位选择见 [choose-locator.md](choose-locator.md)。字段见 [02-vision-actions.md](../02-vision-actions.md) 的 clickImage 节。边界见 [constraints.md](../constraints.md)。命令见 [tool.md](../tool.md)。
+先走 [choose-locator.md](choose-locator.md)。字段缺了再打开 [02-vision-actions.md](../02-vision-actions.md) 的 clickImage 节。
 
 ## 目标
 
@@ -42,4 +42,4 @@
 
 - 不要把整屏存进 `images/` 当模板。
 - 不要在 dump 已有稳定节点时坚持只用找图；先走定位选择。
-- 不要使用 [closed-actions.md](../closed-actions.md) 里的 `clickFeature` 凑合。颜色目标改用已开放的 `clickColor`。
+- 不要用 closed 的 `clickFeature` 凑合。颜色目标改用已开放的 `clickColor`。

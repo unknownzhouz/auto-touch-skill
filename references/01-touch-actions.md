@@ -1,7 +1,6 @@
 # 触控动作
 
-公共字段见 [ir-schema.md](ir-schema.md)。坐标均为采集分辨率下的像素。边界见 [constraints.md](constraints.md)。  
-点哪里之前先走 [playbooks/choose-locator.md](playbooks/choose-locator.md)。能识别就不要先估坐标。
+坐标均为采集分辨率下的像素。能识别就不要先估坐标。
 
 ## click
 

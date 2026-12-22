@@ -6,6 +6,12 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 拆开变量绑定与数据动作说明；条件、找字、节点步骤收回对应分册
+- Split variable binding from data actions, and folded condition, click-text, and node steps back into their volumes
+- 说明书按阶段加载：收紧总控、切断页眉互链，重复规则收回对应正文页
+- Skill docs now load by stage: shorter entry page, fewer cross-links, and one home page per rule
+- 分组循环步骤写明次数支持固定 `count`、随机 `min`/`max`、以及按 `varId` 关联的整数 number 变量
+- Group-loop instructions now require choosing fixed `count`, random `min`/`max`, or an integer number `varId`
 - README 与使用说明写明 Grok Build / Cursor / Claude Code / Codex 的安装目录和点名方式
 - README and usage now list install paths and invocation for Grok Build, Cursor, Claude Code, and Codex
 - `pack` 默认按任务名生成 zip，例如 `微信签到.zip`；App 导入认 zip 内容

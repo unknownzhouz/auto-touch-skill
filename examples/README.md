@@ -7,7 +7,7 @@
 | [minimal-click](minimal-click/) | 打开 App + 坐标点击 |
 | [click-image-template](click-image-template/) | `clickImage` + 模板图 |
 | [group-loop-swipe](group-loop-swipe/) | 分组循环滑动 |
-| [click-node](click-node/) | `clickNode`，字段对照 [`.capture/nodes.json`](click-node/.capture/nodes.json) |
+| [click-node](click-node/) | `clickNode`，字段对照该目录的 `script.json` |
 | [click-text](click-text/) | `clickText` OCR，必须写 `ocrMode` |
 | [click-color](click-color/) | `clickColor` |
 | [scroll-row](scroll-row/) | `scrollRow` |

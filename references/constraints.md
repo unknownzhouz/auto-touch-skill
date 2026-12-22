@@ -1,14 +1,13 @@
 # Agent 写入约束
 
-写 `script.json` 前先看本页。本页是边界与默认值的唯一说明书。越界值会被 `validate` 判为 error。  
-协议见 [ir-schema.md](ir-schema.md)。点哪里见 [playbooks/choose-locator.md](playbooks/choose-locator.md)。
+写 `script.json` 前先看本页。本页是边界与默认值的唯一说明书。越界值会被 `validate` 判为 error。
 
 ## 写入前核对
 
 1. 坐标是采集分辨率像素，满足 `0 ≤ x < width`、`0 ≤ y < height`。不要写 `x = width` 或百分比。
 2. 区域 `[left,top,right,bottom]` 必须 `left < right`、`top < bottom`，宽高至少 2 px，且不越界。
 3. 手势 / 按下 / 滑动时长：`1 ~ 60000` ms。`delayMs` 上限 `600000`。`delayMs` 只能是固定数字、`[min,max]` 或整数 number 变量 `"var_*"`，三者只写一种。
-4. 循环次数 `1 ~ 10000`。`loop` 只能是 `count`、`min+max` 或 `varId` 三者之一。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
+4. 循环次数 `1 ~ 10000`。`loop` 只能是固定 `count`、随机 `min+max` 或整数 number 变量 `varId` 三者之一，变量按 id 关联。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
 5. 连点 / 区域点击 `intervalMs` `1 ~ 60000`。找图 / 找字 / 节点点击若写了 `duration`，必须小于默认间隔 100 ms。
 6. 手势各点 `durationMs` 之和不能超过 60000。全部节点（含组内）不超过 300。
 7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填。
@@ -71,7 +70,7 @@
 | `variable` | `add`/`sub`/`mul`/`div` 只用于 `number`；`text` 的 `judge` 只用 `eq`/`ne`。四则 `value` 必须是数字；`div` 禁止 `0` |
 | `variables[].type` | 按用途创建：延时、循环、序号、滚动行、数组下标只能是整数 `number`；坐标/区域/图片/数组/时间按字段要求建对应类型。不要把延时变量建成 `text` |
 | `variables[].scope` | 省略或 `job`：关联当前任务。只有用户明确要求全局变量时才写 `global`。同一包内 `name` 不能重复 |
-| `@{变量名}` | 只能写在会插值的字符串字段；`name` 必须本包已声明。完整名单见 [05-data-file.md](05-data-file.md) |
+| `@{变量名}` | 只能写在会插值的字符串字段；`name` 必须本包已声明。`openWeb.url`、`extract.mode=fixed` 的 `text` 不会替换插值 |
 | `http` | GET 不能带 `body`。`headers` / `params` 的值只能是字符串、数字或布尔 |
 | `http.timeoutMs` / `script.timeoutMs` | `1 ~ 60000` |
 | `script` | `code` 与 `scriptPath` 只能写一个；内联代码 ≤ 20000 字 |

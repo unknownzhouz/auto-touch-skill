@@ -1,6 +1,6 @@
 # Playbook：滚动列表
 
-字段见 [02-vision-actions.md](../02-vision-actions.md) 的 scrollRow 节。边界见 [constraints.md](../constraints.md)。节点规则与 [node-click-flow.md](node-click-flow.md) 相同：先 dump。
+先 dump。字段缺了再打开 [02-vision-actions.md](../02-vision-actions.md) 的 scrollRow 节。
 
 ## 步骤
 

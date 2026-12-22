@@ -204,6 +204,67 @@ class ValidateNegativeTest(unittest.TestCase):
         self._write_script(data)
         self.assertIn("not open", self._assert_fail())
 
+    def _group_script(self, loop: dict, variables: list | None = None) -> dict:
+        data = self._script()
+        if variables is not None:
+            data["variables"] = variables
+        data["items"] = [
+            {
+                "itemType": "group",
+                "id": "grp_browse",
+                "name": "分组1",
+                "loop": loop,
+                "actions": [
+                    {"id": "act_tap", "actionType": "click", "x": 10, "y": 20}
+                ],
+            }
+        ]
+        return data
+
+    def test_accept_group_loop_count_random_and_var(self) -> None:
+        for loop, variables in (
+            ({"count": 3}, None),
+            ({"min": 2, "max": 5}, None),
+            (
+                {"varId": "var_times"},
+                [{"id": "var_times", "name": "次数", "type": "number", "value": 2}],
+            ),
+        ):
+            with self.subTest(loop=loop):
+                data = self._group_script(loop, variables)
+                self._use_protocol_11(data)
+                proc = run_tool("validate", str(self.bundle))
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_group_loop_mixed_or_text_var(self) -> None:
+        data = self._group_script(
+            {"count": 2, "varId": "var_times"},
+            [{"id": "var_times", "name": "次数", "type": "number", "value": 2}],
+        )
+        self._use_protocol_11(data)
+        self.assertIn("use only one of count, min+max, or varId", self._assert_fail())
+
+        data = self._group_script(
+            {"varId": "var_times"},
+            [{"id": "var_times", "name": "次数", "type": "text", "value": "2"}],
+        )
+        self._use_protocol_11(data)
+        self.assertIn("must be number variable", self._assert_fail())
+
+        data = self._group_script({"varId": "次数"})
+        self._use_protocol_11(data)
+        fail = self._assert_fail()
+        self.assertTrue("invalid var id" in fail or "does not match pattern" in fail)
+
+        data = self._group_script({"count": 10001})
+        self._use_protocol_11(data)
+        fail = self._assert_fail()
+        self.assertTrue("10000" in fail)
+
+        data = self._group_script({"min": 2})
+        self._use_protocol_11(data)
+        self._assert_fail()
+
     def test_reject_nested_group(self) -> None:
         data = self._script()
         data["items"] = [
@@ -765,7 +826,7 @@ class ValidateClickNodeTest(unittest.TestCase):
         out = self._fail()
         self.assertIn("nodeDepth", out)
         self.assertIn("NODE_DEPTH", out)
-        self.assertIn("node-click-flow.md", out)
+        self.assertIn("02-vision-actions.md", out)
 
     def test_reject_text_only_without_pkg_class(self) -> None:
         data, node = self._node()

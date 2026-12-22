@@ -1,7 +1,7 @@
 # Playbook：选择点击定位方式
 
 用户说「点某个按钮 / 登录 / 签到 / 这一项」时，先走本页，再写具体 `actionType`。  
-公共字段见 [ir-schema.md](../ir-schema.md)。边界见 [constraints.md](../constraints.md)。命令见 [tool.md](../tool.md)。
+字段缺了再打开选中动作的分册。
 
 ## 步骤
 
@@ -18,7 +18,7 @@
 | 4 | 目标是单色块/状态色 | `clickColor` | `tool.py color` 的 `#RRGGBB` |
 | 5 | 以上都不可用，且用户接受坐标 | `click` | 截图上的像素，必须落在 resolution 内 |
 
-5. 读对应分册节：[02-vision-actions.md](../02-vision-actions.md) 或 [01-touch-actions.md](../01-touch-actions.md)。
+5. 字段缺了再打开对应分册：`click` 看 [01-touch-actions.md](../01-touch-actions.md)，识别和节点看 [02-vision-actions.md](../02-vision-actions.md)。
 6. `validate` → `pack`。
 
 ## 降级
@@ -34,4 +34,4 @@
 
 - 不要凭截图猜 `packageName` / `nodeClass` / `nodeDepth`。
 - 不要在 dump 可用时直接估坐标。
-- 不要使用 [closed-actions.md](../closed-actions.md) 里的类型凑合。
+- 不要用 closed 类型凑合。

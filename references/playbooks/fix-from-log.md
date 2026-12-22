@@ -1,6 +1,6 @@
 # Playbook：按失败现象改脚本
 
-改已有 `script.json`，保留原 id。先补现场，再改字段。命令见 [tool.md](../tool.md)。定位见 [choose-locator.md](choose-locator.md)。
+改已有 `script.json`，保留原 id。先补现场，再改字段。点控件时再走 [choose-locator.md](choose-locator.md)。
 
 ## 先收集现场
 
