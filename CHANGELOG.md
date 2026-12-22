@@ -6,6 +6,10 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- README 与使用说明写明 Grok Build / Cursor / Claude Code / Codex 的安装目录和点名方式
+- README and usage now list install paths and invocation for Grok Build, Cursor, Claude Code, and Codex
+- `pack` 默认按任务名生成 zip，例如 `微信签到.zip`；App 导入认 zip 内容
+- `pack` defaults to a zip named after the task, such as `微信签到.zip`; the App imports by zip contents
 - 公开协议开放 `position` `area` `picture` `textArray` `numberArray` `time` `timeNow`，动作用变量时按类型切运行时模式
 - Public protocol now includes position, area, picture, array, and time variables; actions switch runtime modes from the written form
 - 新建变量按用途选类型：延时、循环、序号、滚动行必须是整数 number，不能建成 text

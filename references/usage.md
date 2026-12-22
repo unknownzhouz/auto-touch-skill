@@ -5,12 +5,12 @@
 ## 开始前
 
 1. 已按 [README.md](../README.md) 安装 Skill。
-2. Agent 打开的是你的工作文件夹，产出会写在这里的 `./task_bundle/`。
-3. 对话输入 `/auto-touch-skill`。
+2. Agent 打开的是你的工作文件夹。草稿默认写在这里的 `./task_bundle/`。
+3. 对话里点名本 Skill：Grok Build / Cursor / Claude Code 用 `/auto-touch-skill`；Codex 用 `$auto-touch-skill` 或 `/skills`。
 4. 真机任务：手机连上电脑，打开目标 App 的目标页，保持亮屏。
 5. 第一次可让 Agent 先跑 `doctor`，确认 Python、adb、设备状态。
 
-没有手机时，仍可改已有 bundle、做 `validate` / `pack`。坐标、节点、截图相关步骤需要真机或你提供的截图 / dump。
+没有手机时，仍可改已有草稿、做 `validate` / `pack`。坐标、节点、截图相关步骤需要真机或你提供的截图 / dump。
 
 ## 怎么说需求
 
@@ -28,7 +28,8 @@
 - 「用 auto-touch-skill，打开微信，点发现，再点朋友圈。」
 - 「把第 3 步改成点击登录按钮，其它步骤别动。」
 - 「没有手机，先按 1080x2400 起草，我晚点再采集。」
-- 「校验这个 task_bundle，有错就修。」
+- 「校验这个任务包，有错就修。」
+- 「zip 叫微信签到.zip。」
 
 下面这些需要你自己处理，Agent 不能代劳：登录、验证码、支付确认、系统权限弹窗、App 改版后的界面变化。
 
@@ -44,11 +45,13 @@
 
 ## 你会拿到什么
 
-- 目录：`./task_bundle/`
-- 压缩包：`./task_bundle.zip`（明文，不加密）
+- 草稿目录：`./task_bundle/`，给 Agent 继续改
+- 压缩包：按任务名生成的明文 zip，例如 `./微信签到.zip`。也可以指定别的 `.zip` 文件名
 - 说明：步骤摘要、校验是否通过、需要你复查的项
 
-把 `task_bundle.zip` 拷到手机后，在 App 打开 **工具 → 任务包导入** 安装。真正跑起来后，仍要复查找图、节点、弹窗是否稳定。
+App 导入认的是 zip 内容，文件名可以按任务命名。把 zip 拷到手机后，在 App 打开 **工具 → 任务包导入** 安装。真正跑起来后，仍要复查找图、节点、弹窗是否稳定。
+
+同一工作区做第二个任务时，告诉 Agent 换一个任务名。新 zip 会按新名字保存；草稿目录默认仍是 `./task_bundle/`，需要同时保留两份草稿时，让 Agent 另开一个目录。
 
 请人工复查：
 
@@ -82,7 +85,7 @@
 
 | 现象 | 你可先做的 |
 |------|------------|
-| `/` 列表里没有本 Skill | 确认安装目录名是 `auto-touch-skill`，且其中有 `SKILL.md`；新开对话后再试 |
+| 对话里选不到本 Skill | 确认安装目录名是 `auto-touch-skill`，且其中有 `SKILL.md`；新开对话后再试。Codex 用 `$auto-touch-skill` |
 | `python3` 报语法或版本问题 | 换 Python 3.10+，例如 `python3.12` |
 | `adb not found` | 安装 Android platform-tools，并保证 `adb` 在 PATH |
 | 手机未出现 | 打开 USB 调试，在手机上点允许 |
@@ -90,5 +93,6 @@
 | 多台设备 | 告诉 Agent serial |
 | dump 为空 | 该页可能是游戏或 WebView，改用找字或找图 |
 | Cloud Agent 找不到手机 | 改在已连接手机的本机 Agent 上采集 |
+| App 提示请选择明文任务包 zip | 选中的文件后缀要是 `.zip` |
 
 Agent 侧命令细节见 [tool.md](tool.md)。

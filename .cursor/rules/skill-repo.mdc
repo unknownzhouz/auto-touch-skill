@@ -5,7 +5,7 @@ alwaysApply: true
 
 # AutoTouch Skill 仓
 
-本仓只维护公开 Skill：`SKILL.md`、`README.md`、`CHANGELOG.md`、`references/`、`schemas/`、`scripts/`、`examples/`、`tests/`，以及 GitHub 导入所需的 `.cursor-plugin/`、`.grok-plugin/`。
+本仓只维护公开 Skill：`SKILL.md`、`README.md`、`CHANGELOG.md`、`references/`、`schemas/`、`scripts/`、`examples/`、`tests/`、`agents/`，以及 GitHub 导入所需的 `.cursor-plugin/`、`.grok-plugin/`。
 
 - GitHub：https://github.com/unknownzhouz/auto-touch-skill
 - 本地：`/Users/zhouz/Developer/android/auto-touch-skill`
@@ -20,4 +20,4 @@ alwaysApply: true
 - App 源码、签名、密钥、引擎私有参数
 - `docs/ai-skill-job-generation-plan.md`
 
-产出写到用户工作区 `./task_bundle/`。App 导入入口是 **工具 → 任务包导入**。
+草稿写到用户工作区 `./task_bundle/`。交付 zip 默认按任务名命名。App 导入入口是 **工具 → 任务包导入**。

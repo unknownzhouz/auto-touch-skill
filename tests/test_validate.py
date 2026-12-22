@@ -89,6 +89,31 @@ class ValidateExamplesTest(unittest.TestCase):
             self.assertIn("script.json", names)
             self.assertNotIn("notes.txt", names)
 
+    def test_pack_defaults_to_task_name_zip(self) -> None:
+        tool = load_tool()
+        self.assertEqual(tool.default_pack_filename("每日:签到"), "每日_签到.zip")
+        self.assertEqual(tool.default_pack_filename("  "), "task_bundle.zip")
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "task_bundle"
+            proc = run_tool(
+                "init",
+                str(bundle),
+                "--task-name",
+                "微信签到",
+                "--width",
+                "1080",
+                "--height",
+                "2400",
+                "--dpi",
+                "480",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            packed = run_tool("pack", str(bundle))
+            self.assertEqual(packed.returncode, 0, packed.stdout + packed.stderr)
+            out = Path(tmp) / "微信签到.zip"
+            self.assertTrue(out.is_file(), packed.stdout)
+            self.assertIn(str(out), packed.stdout)
+
     def test_dump_ui_fixture(self) -> None:
         proc = run_tool("dump-ui", "-i", str(DUMP_FIXTURE), "--query", "登录")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

@@ -1,0 +1,6 @@
+interface:
+  display_name: "AutoTouch"
+  short_description: "根据授权 Android 设备采集，生成可导入的明文任务包"
+
+policy:
+  allow_implicit_invocation: false

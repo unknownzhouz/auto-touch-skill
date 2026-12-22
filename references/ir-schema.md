@@ -1,14 +1,13 @@
 # Public Schema（协议）
 
 `protocolVersion` 固定为 **`"1.1"`**。manifest 与 script 都必须写，且保持一致。  
-Skill 版本见 `CHANGELOG.md`。交付：明文目录或普通 zip（无 AES）。根目录固定：
+Skill 版本见 `CHANGELOG.md`。交付：明文目录或普通 zip（无 AES）。草稿目录默认叫 `task_bundle/`，zip 文件名可以按任务命名。包内根目录固定为：
 
 ```text
-task_bundle/
-├── manifest.json
-├── script.json
-├── images/          # png 模板
-└── files/           # 可选；文本组、脚本等
+manifest.json
+script.json
+images/          # png 模板
+files/           # 可选；文本组、脚本等
 ```
 
 禁止：`@type`、根目录散落 png、名为 `job` 的加密元数据文件。  

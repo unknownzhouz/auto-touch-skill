@@ -2545,6 +2545,34 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+_ZIP_UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
+
+
+def default_pack_filename(task_name: str | None, fallback: str = "task_bundle") -> str:
+    raw = (task_name or "").strip() or fallback
+    cleaned = _ZIP_UNSAFE.sub("_", raw).strip(" ._")
+    if not cleaned:
+        cleaned = fallback
+    if len(cleaned) > 80:
+        cleaned = cleaned[:80].rstrip(" ._") or fallback
+    return f"{cleaned}.zip"
+
+
+def resolve_pack_output(bundle: Path, output: str | None) -> Path:
+    if output:
+        return Path(output).resolve()
+    task_name = ""
+    script_path = bundle / "script.json"
+    if script_path.is_file():
+        try:
+            script = json.loads(script_path.read_text(encoding="utf-8"))
+            if isinstance(script, dict):
+                task_name = str(script.get("taskName") or "")
+        except (OSError, json.JSONDecodeError):
+            task_name = ""
+    return (bundle.parent / default_pack_filename(task_name, bundle.name or "task_bundle")).resolve()
+
+
 def cmd_pack(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle).resolve()
     issues = validate_bundle(bundle)
@@ -2554,7 +2582,10 @@ def cmd_pack(args: argparse.Namespace) -> int:
     if errors and not args.force:
         print("refusing to pack; use --force to override", file=sys.stderr)
         return 1
-    out = Path(args.output).resolve()
+    out = resolve_pack_output(bundle, args.output)
+    if out.suffix.lower() != ".zip":
+        _print_issues([_err(f"pack output must end with .zip: {out}")])
+        return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():
         out.unlink()
@@ -2927,7 +2958,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pack = sub.add_parser("pack", help="zip plaintext bundle (no encryption)")
     pack.add_argument("bundle")
-    pack.add_argument("-o", "--output", required=True)
+    pack.add_argument("-o", "--output", help="zip path; default is <taskName>.zip next to the bundle")
     pack.add_argument("--force", action="store_true")
     pack.set_defaults(func=cmd_pack)
 

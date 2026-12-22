@@ -27,10 +27,16 @@ python3 "$SKILL_ROOT/scripts/tool.py" color -i ./task_bundle/.capture/screen.png
 python3 "$SKILL_ROOT/scripts/tool.py" gesture --points "540,1600;540,900;540,500" --duration 450
 python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --id act_tap --merge '{"delayMs":300}'
 python3 "$SKILL_ROOT/scripts/tool.py" validate ./task_bundle
-python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./task_bundle.zip
+python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle
 ```
 
 `validate` / `pack` / `init --width` / `patch` / `doctor` 不依赖真机。`crop` / `color` 需要 Pillow。交付以 `validate` 为准。`pack` 只打入 `manifest.json`、`script.json`、`images/`、`files/`。
+
+不写 `-o` 时，`pack` 在 bundle 的上一级目录写出 `<taskName>.zip`。任务名里的 `\ / : * ? " < > |` 会换成 `_`。需要固定路径时：
+
+```bash
+python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./微信签到.zip
+```
 
 无设备时初始化：
 
