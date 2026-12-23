@@ -20,4 +20,4 @@ alwaysApply: true
 - App 源码、签名、密钥、引擎私有参数
 - `docs/ai-skill-job-generation-plan.md`
 
-草稿写到用户工作区 `./task_bundle/`。交付 zip 默认按任务名命名。App 导入入口是 **工具 → 任务包导入**。
+草稿写到用户工作区 `./task_bundle/`。交付 zip 默认按任务名命名。App 导入入口是 **工具 → 任务包**。

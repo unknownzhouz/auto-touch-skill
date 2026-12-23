@@ -104,7 +104,8 @@ MAX_IMAGE_EDGE = 4096
 MAX_TEXT_FILE_BYTES = 1_000_000
 MAX_TEXT_LINES = 5_000
 MAX_SCRIPT_CHARS = 20_000
-MAX_RESOLUTION = 20_000
+MAX_RESOLUTION_WIDTH = 20_000
+MAX_RESOLUTION_HEIGHT = 9_999
 MAX_ZIP_ENTRIES = 256
 MAX_ZIP_UNCOMPRESSED = 64 * 1024 * 1024
 WARN_IMAGE_BYTES = 2_000_000
@@ -166,6 +167,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
 SCRIPT_KEYS = frozenset(
     {
         "protocolVersion",
+        "taskId",
         "taskName",
         "description",
         "launchType",
@@ -1293,6 +1295,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         issues.append(_err("script.taskName required"))
     elif isinstance(task_name, str) and ("/" in task_name or "\\" in task_name):
         issues.append(_err("script.taskName must not contain slash"))
+    if "taskId" in script:
+        task_id = script.get("taskId")
+        if not isinstance(task_id, int) or isinstance(task_id, bool) or task_id < 0:
+            issues.append(_err("script.taskId must be an integer >= 0"))
     launch = script.get("launchType")
     if launch is not None and launch not in ("immediate", "homeFirst"):
         issues.append(_err("script.launchType must be immediate|homeFirst"))
@@ -1307,8 +1313,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     width, height = script_res["width"], script_res["height"]
     if width < 1 or height < 1:
         issues.append(_err("resolution width/height must be >= 1"))
-    if width > MAX_RESOLUTION or height > MAX_RESOLUTION:
-        issues.append(_err(f"resolution width/height must be <= {MAX_RESOLUTION}"))
+    if width > MAX_RESOLUTION_WIDTH or height > MAX_RESOLUTION_HEIGHT:
+        issues.append(_err(
+            f"resolution width must be <= {MAX_RESOLUTION_WIDTH} and height must be <= {MAX_RESOLUTION_HEIGHT}"
+        ))
     if isinstance(man_res, dict) and (
         man_res.get("width") != script_res.get("width") or man_res.get("height") != script_res.get("height")
     ):
@@ -2475,6 +2483,11 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     display: dict[str, Any] | None = None
     if args.width and args.height:
+        if args.width < 1 or args.height < 1 or args.width > MAX_RESOLUTION_WIDTH or args.height > MAX_RESOLUTION_HEIGHT:
+            _print_issues([_err(
+                f"resolution width must be 1..{MAX_RESOLUTION_WIDTH} and height must be 1..{MAX_RESOLUTION_HEIGHT}"
+            )])
+            return 1
         display = {
             "serial": args.serial or "",
             "model": "",
@@ -2510,6 +2523,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
     script = {
         "protocolVersion": PROTOCOL_VERSION,
+        "taskId": 0,
         "taskName": args.task_name,
         "description": args.description or "",
         "launchType": args.launch_type,

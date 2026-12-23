@@ -7,8 +7,10 @@ description: >-
   capture via ADB, then validates and packs it. Use when the user explicitly
   asks to create or edit AutoTouch automation scripts, click-image templates,
   click-node or click-text flows, groups/loops, text groups, or pack a task zip.
-  Users import the zip in the App under 工具 → 任务包导入. Zip filename may follow the
-  task name. Not for in-app runtime LLM actions.
+  Users import the zip in the App under 工具 → 任务包. The same page can export a
+  plaintext zip for later Agent edits. Zip filename may follow the task name.
+  Shared-folder export writes to a fixed phone directory the user can copy.
+  Not for in-app runtime LLM actions.
 license: MIT
 compatibility: >-
   Needs a local shell, Python 3.10+, and file read/write. Device capture also
@@ -31,7 +33,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 若 `python3 --version` 低于 3.10，改用本机的 `python3.12` 等 3.10+ 解释器。  
 `--serial` / `ADB_SERIAL` 必须放在子命令**前面**：`python3 "$SKILL_ROOT/scripts/tool.py" --serial <id> dump-ui --query "登录"`。  
-草稿写到**用户当前工作区** `./task_bundle/`。不要把 Skill 安装目录当成用户项目。交付时 `pack` 默认按 `taskName` 生成 zip，例如 `./微信签到.zip`；用户指定了文件名就用用户的。告诉用户明文 zip 路径，可在 App 的 **工具 → 任务包导入** 安装。App 认 zip 内容，文件名可以按任务命名。导入后仍要人工复查找图、节点和登录态。
+草稿写到**用户当前工作区** `./task_bundle/`。不要把 Skill 安装目录当成用户项目。交付时 `pack` 默认按 `taskName` 生成 zip，例如 `./微信签到.zip`；用户指定了文件名就用用户的。告诉用户明文 zip 路径，可在 App 的 **工具 → 任务包** 安装。App 认 zip 内容，文件名可以按任务命名。用户也可把 zip 放到任务包页显示的共享文件夹，再从该目录导入。二次编辑时，若用户用共享文件夹导出，先按 App 显示的路径列出 zip；默认目录一般是 `/sdcard/<应用名>Agent任务包/`，以页面路径为准。`taskId` 非 0 且本机还有该任务时，再导入会先询问是否覆盖原任务；新建包直接导入。导入后仍要人工复查找图、节点和登录态。
 
 ## Token 纪律
 
@@ -97,6 +99,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 其余一律 closed。名单：[closed-actions.md](references/closed-actions.md)。字段表：[action-catalog.md](references/action-catalog.md)。
 
 协议固定 `"protocolVersion": "1.1"`。manifest 与 script 都必须写，且保持一致。
+新建包 `taskId` 写 `0`。从 App 导出的包会带回本机任务 id，改稿时原样保留。
 
 坐标是采集分辨率下的**像素**，必须带 `resolution`。后续 App 导入再转内部比例；本 Skill 不要写 `0~1` 或百分比。
 
@@ -115,7 +118,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
 - [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复
 - [ ] tool.py pack ./task_bundle ；默认写出 `<taskName>.zip`。用户指定了 zip 名时再加 `-o`
-- [ ] 告诉用户：明文 zip 已生成及完整路径，可在 App「工具 → 任务包导入」安装；列出人工复查项（登录、验证码、随机弹窗、找图、节点）
+- [ ] 告诉用户：明文 zip 已生成及完整路径，可在 App「工具 → 任务包」安装；列出人工复查项（登录、验证码、随机弹窗、找图、节点）
 ```
 
 Cloud Agent、远程 SSH 会话通常接不到本机 USB。没有 adb 设备时只做离线起草、`validate`、`pack`，并明确告诉用户采集要在已连手机的本机 Agent 上做。

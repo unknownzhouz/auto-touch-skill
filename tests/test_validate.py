@@ -1113,6 +1113,31 @@ class ToolingTest(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0, proc.stdout)
             self.assertIn("checkCount", proc.stdout)
 
+    def test_full_screen_region_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "area-continue", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][2]["region"] = [0, 0, 1080, 2400]
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_height_above_engine_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            proc = run_tool(
+                "init",
+                str(bundle),
+                "--task-name",
+                "超高",
+                "--width",
+                "1080",
+                "--height",
+                "10000",
+            )
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
     def test_patch_merge_and_delete(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"

@@ -6,6 +6,14 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 区域右下允许贴到分辨率边，满屏可写 `[0,0,width,height]`；点坐标仍须 `x < width`。分辨率高上限改为 `9999`，与 App 任务分辨率编码对齐
+- Region right/bottom may sit on the resolution edge, including full-screen `[0,0,width,height]`; point coordinates still require `x < width`. Height max is now `9999` to match App job resolution encoding
+- 任务包页增加共享文件夹：导入导出可走固定目录，方便和 Agent 共用 zip
+- Task bundle page adds a shared folder so import and export can reuse one directory with the Agent
+- 公开协议增加 `taskId`：新建为 `0`，App 导出时带回本机任务 id；再导入时非 0 且本机仍有该任务则先询问再覆盖原任务
+- Public protocol adds `taskId`: `0` for new bundles; App export writes the local job id, and reimport asks before updating that job when it still exists
+- 改已有任务时必须保留 `taskId` 与公开 id
+- Keep `taskId` and public ids when editing an exported bundle
 - 拆开变量绑定与数据动作说明；条件、找字、节点步骤收回对应分册
 - Split variable binding from data actions, and folded condition, click-text, and node steps back into their volumes
 - 说明书按阶段加载：收紧总控、切断页眉互链，重复规则收回对应正文页

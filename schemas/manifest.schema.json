@@ -24,7 +24,7 @@
       "additionalProperties": false,
       "properties": {
         "width": { "type": "integer", "minimum": 1, "maximum": 20000 },
-        "height": { "type": "integer", "minimum": 1, "maximum": 20000 }
+        "height": { "type": "integer", "minimum": 1, "maximum": 9999 }
       }
     },
     "dpi": { "type": "number", "minimum": 1 },

@@ -5,12 +5,12 @@
 ## 写入前核对
 
 1. 坐标是采集分辨率像素，满足 `0 ≤ x < width`、`0 ≤ y < height`。不要写 `x = width` 或百分比。
-2. 区域 `[left,top,right,bottom]` 必须 `left < right`、`top < bottom`，宽高至少 2 px，且不越界。
+2. 区域 `[left,top,right,bottom]` 必须 `left < right`、`top < bottom`，宽高至少 2 px。左上满足 `left ≥ 0`、`top ≥ 0`，右下允许贴边：`right ≤ width`、`bottom ≤ height`。满屏可写 `[0,0,width,height]`。
 3. 手势 / 按下 / 滑动时长：`1 ~ 60000` ms。`delayMs` 上限 `600000`。`delayMs` 只能是固定数字、`[min,max]` 或整数 number 变量 `"var_*"`，三者只写一种。
 4. 循环次数 `1 ~ 10000`。`loop` 只能是固定 `count`、随机 `min+max` 或整数 number 变量 `varId` 三者之一，变量按 id 关联。`checkCount` `1 ~ 200`。`checkIntervalMs` `1 ~ 60000`。连点 / 区域随机次数 `1 ~ 1000`。
 5. 连点 / 区域点击 `intervalMs` `1 ~ 60000`。找图 / 找字 / 节点点击若写了 `duration`，必须小于默认间隔 100 ms。
 6. 手势各点 `durationMs` 之和不能超过 60000。全部节点（含组内）不超过 300。
-7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填。
+7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填，宽 `1 ~ 20000`，高 `1 ~ 9999`。`taskId` 可选，必须是 `>= 0` 的整数；新建写 `0`，从 App 导出的包保留原值。
 8. 改完必须 `validate`。有 error 禁止 pack。
 
 ## 触控边界

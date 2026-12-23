@@ -26,7 +26,7 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `region` | 是 | `[left,top,right,bottom]` |
+| `region` | 是 | `[left,top,right,bottom]` 像素；右下允许等于分辨率边 |
 | `stepX`, `stepY` | 是 | 网格间距像素，均 `≥ 8`；过小会点数爆炸 |
 | `intervalMs` | 否 | 点与点间隔 `1 ~ 60000`；默认按 100 理解 |
 | `duration` | 否 | 按下时长；必须小于间隔 |

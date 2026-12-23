@@ -28,13 +28,14 @@ files/           # 可选；文本组、脚本等
 }
 ```
 
-`resolution` / `dpi` 以采集设备为准。宽高 `1 ~ 20000`。`script.json` 内应重复写 `resolution` 与 `protocolVersion`，且与 manifest 一致。
+`resolution` / `dpi` 以采集设备为准。宽 `1 ~ 20000`，高 `1 ~ 9999`。`script.json` 内应重复写 `resolution` 与 `protocolVersion`，且与 manifest 一致。
 
 ## script.json 顶层
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `protocolVersion` | string | 固定 `"1.1"` |
+| `taskId` | integer | 新建为 `0`；从 App 导出时为本机任务 id。再导入时 `0` 新建；非 `0` 且本机仍有该任务时，先询问再覆盖原任务 |
 | `taskName` | string | 任务名（可中文）；不能包含 `/` 或 `\` |
 | `description` | string | 可选 |
 | `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |
@@ -106,6 +107,7 @@ OCR 路径必须显式写 `ocrMode`。
 ## 坐标、图片、节点
 
 - 坐标和区域都是采集分辨率像素。不要写 `0~1` 比例或百分比
+- 点坐标满足 `0 ≤ x < width`。区域右下允许等于 `width` / `height`，满屏写 `[0,0,width,height]`
 - 模板路径：`images/<name>.png`，必须是小图
 - 节点字段从 dump 抄：`depth` 写入 `nodeDepth`，根为 **1**。漏写会按根节点查找
 - `extract.mode=node` 必须写稳定 `nodeId`

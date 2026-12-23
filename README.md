@@ -1,8 +1,8 @@
 # AutoTouch Skill（AI 生成任务包）
 
-给 **Grok Build、Cursor、Claude Code、Codex** 用的 Skill：连接你授权的 Android 手机或模拟器，按公开协议生成明文任务包。装进 App 后，在 **工具 → 任务包导入** 选择 zip，即可得到可运行任务。
+给 **Grok Build、Cursor、Claude Code、Codex** 用的 Skill：连接你授权的 Android 手机或模拟器，按公开协议生成明文任务包。装进 App 后，在 **工具 → 任务包** 选择 zip，即可得到可运行任务。导出可写到共享文件夹，方便和 Agent 来回改。同一任务导出后再导入时，若本机仍有该任务，会先询问是否覆盖。
 
-An Agent Skill for Grok Build, Cursor, Claude Code, and Codex. It captures an authorized Android device or emulator, writes a plaintext task bundle, and packs a zip the AutoTouch App can import from **Tools → Task bundle import**.
+An Agent Skill for Grok Build, Cursor, Claude Code, and Codex. It captures an authorized Android device or emulator, writes a plaintext task bundle, and packs a zip the AutoTouch App can import from **Tools → Task bundle import**. Reimporting a bundle whose `taskId` matches an existing job asks before overwriting that job.
 
 当前 Skill 版本：**1.0.0**，协议：**1.1**。仓库：[https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill)
 
