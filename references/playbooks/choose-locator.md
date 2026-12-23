@@ -13,7 +13,7 @@
 | 顺序 | 条件 | 动作 | 字段从哪来 |
 |------|------|------|------------|
 | 1 | dump 有稳定节点，且有 `nodeId` 或文字/描述 | `clickNode` | dump 的 `clickNodeDraft`，或把 `depth` 写成 `nodeDepth` |
-| 2 | 目标是可见文字，dump 空或节点不稳 | `clickText` | 用户文案或截图上的字；游戏/WebView 用 `source: ocr`，并必须写 `ocrMode` |
+| 2 | 目标是可见文字，dump 空或节点不稳 | `clickText` | 用户文案或截图上的字；游戏/WebView 用 `source: ocr`，并建议写 `ocrMode` |
 | 3 | 目标是稳定小图标 | `clickImage` | [crop-click-image.md](crop-click-image.md)：crop 返回的 `imagePath` + `searchRegion` |
 | 4 | 目标是单色块/状态色 | `clickColor` | `tool.py color` 的 `#RRGGBB` |
 | 5 | 以上都不可用，且用户接受坐标 | `click` | 截图上的像素，必须落在 resolution 内 |

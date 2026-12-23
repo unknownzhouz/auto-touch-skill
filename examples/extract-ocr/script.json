@@ -1,7 +1,7 @@
 {
   "protocolVersion": "1.1",
   "taskName": "示例-OCR提取文字",
-  "description": "extract.mode=ocr 必须显式写 ocrMode。真实区域以采集为准。",
+  "description": "extract.mode=ocr 建议显式写 ocrMode，省略按原生默认 A。真实区域以采集为准。",
   "launchType": "immediate",
   "resolution": { "width": 1080, "height": 2400 },
   "dpi": 480,

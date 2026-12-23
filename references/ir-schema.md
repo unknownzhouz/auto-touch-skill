@@ -28,7 +28,7 @@ files/           # 可选；文本组、脚本等
 }
 ```
 
-`resolution` / `dpi` 以采集设备为准。宽 `1 ~ 20000`，高 `1 ~ 9999`。`script.json` 内应重复写 `resolution` 与 `protocolVersion`，且与 manifest 一致。
+`resolution` / `dpi` 以采集设备为准。宽高都是 `1 ~ 9999`。`script.json` 内应重复写 `resolution` 与 `protocolVersion`，且与 manifest 一致。
 
 ## script.json 顶层
 
@@ -46,7 +46,7 @@ files/           # 可选；文本组、脚本等
 | `items` | array | 顶层节点列表 |
 
 未知顶层字段会被 validate 拒绝。  
-OCR 路径必须显式写 `ocrMode`。
+OCR 路径建议显式写 `ocrMode`。省略时按原生默认 `A`。
 
 ## 节点公共字段
 
@@ -63,7 +63,7 @@ OCR 路径必须显式写 `ocrMode`。
 | `enabled` | 可选，默认 true |
 | `when` | 可选，简单条件；失败则该节点失败 |
 
-顶层列表字段名必须是 `items`；组内必须是 `actions`。组内 **禁止再套 group**。
+顶层列表字段名必须是 `items`；组内必须是 `actions`。组内可以再套 group。
 
 ## 分组与循环
 
@@ -107,7 +107,7 @@ OCR 路径必须显式写 `ocrMode`。
 ## 坐标、图片、节点
 
 - 坐标和区域都是采集分辨率像素。不要写 `0~1` 比例或百分比
-- 点坐标满足 `0 ≤ x < width`。区域右下允许等于 `width` / `height`，满屏写 `[0,0,width,height]`
+- 点坐标满足 `0 ≤ x ≤ width`。区域左右/上下允许相等，右下允许等于 `width` / `height`，满屏写 `[0,0,width,height]`
 - 模板路径：`images/<name>.png`，必须是小图
 - 节点字段从 dump 抄：`depth` 写入 `nodeDepth`，根为 **1**。漏写会按根节点查找
-- `extract.mode=node` 必须写稳定 `nodeId`
+- `extract.mode=node` 建议写稳定 `nodeId`。原生提取编辑和运行时强制的是包名和类名

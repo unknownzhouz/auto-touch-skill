@@ -38,7 +38,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" validate ./task_bundle
 python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle
 ```
 
-`validate` / `pack` / `init --width` / `patch` / `doctor` 不依赖真机。`crop` / `color` 需要 Pillow。交付以 `validate` 为准。`pack` 只打入 `manifest.json`、`script.json`、`images/`、`files/`。
+`validate` / `pack` / `init --width` / `patch` / `doctor` 不依赖真机。`crop` / `color` 需要 Pillow。交付以 `validate` 为准。`pack` 只打入 `manifest.json`、`script.json`、`images/`、`files/`。用户没写的 App 默认值，`pack` 会补进 `script.json`，例如找图 `threshold: 0.85`、条件找色 `0.85`、点击找色 `0.95`。
 
 不写 `-o` 时，`pack` 在 bundle 的上一级目录写出 `<taskName>.zip`。任务名里的 `\ / : * ? " < > |` 会换成 `_`。需要固定路径时：
 

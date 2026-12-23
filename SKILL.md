@@ -59,12 +59,13 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 4. 写入 `script.json` 前读 [constraints.md](references/constraints.md)。边界以该页为准。
 5. 改完必须 `validate`；有 error 按报错里的 `hint` / `doc` 修，再 `validate`，通过后才 `pack`。
 6. 仅操作用户授权设备。拒绝验证码绕过、支付、盗号、未授权自动化。
-7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 还必须有稳定 `nodeId`。
+7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 建议带稳定 `nodeId`。
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。
-9. OCR 路径必须显式写 `ocrMode`。节点文字不要写。
+9. OCR 路径建议显式写 `ocrMode`，省略按原生默认 `A`。节点文字不要写。
 10. 变量默认关联当前任务。用户明确要求全局变量时，才写 `"scope": "global"`。
 11. 新建变量必须按用途选类型。延时、循环、序号、滚动行只能建整数 `number`。
 12. 结构绑定用 `var_*`；字符串插值用 `@{变量名}`。同一字段若有固定 / 随机 / 变量多种类型，只写一种。
+13. 用户没指定的 App 默认值必须写入 `script.json`，例如找图 `threshold: 0.85`。完整表见 [constraints.md](references/constraints.md)。`pack` 也会补齐漏写项。
 
 ## 场景路由（先匹配意图，再读最少文件）
 

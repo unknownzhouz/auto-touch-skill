@@ -56,7 +56,7 @@ OPEN_ACTION_TYPES = frozenset(
         "script",
     }
 )
-NODE_DEPTH_RE = re.compile(r"^[1-9]\d*(?:-[1-9]\d*)?$")
+NODE_DEPTH_RE = re.compile(r"^\d+(?:-\d+)?$")
 VAR_INTERP_RE = re.compile(r"@\{([^{}]+)\}")
 KEY_CODES = frozenset(
     {
@@ -70,44 +70,36 @@ KEY_CODES = frozenset(
         "lock",
     }
 )
-ID_RE = re.compile(r"^(act|grp)_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,3})$")
-ACT_ID_RE = re.compile(r"^act_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,3})$")
-GRP_ID_RE = re.compile(r"^grp_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,3})$")
+ID_RE = re.compile(r"^(act|grp)_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,8})$")
+ACT_ID_RE = re.compile(r"^act_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,8})$")
+GRP_ID_RE = re.compile(r"^grp_([a-z][a-z0-9_]{0,31}|[1-9][0-9]{0,8})$")
 IMAGE_PATH_RE = re.compile(r"^images/[a-z0-9_]+\.png$")
 FILE_PATH_RE = re.compile(r"^files/[a-z0-9_./-]+$")
 VAR_ID_RE = re.compile(r"^var_[a-z][a-z0-9_]{0,31}$")
 TG_ID_RE = re.compile(r"^tg_[a-z][a-z0-9_]{0,31}$")
 COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 BOUNDS_RE = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
-PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
-URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 FOCUS_RE = re.compile(r"mCurrentFocus=Window\{[^ ]+ [^ ]+ ([A-Za-z0-9._]+)/")
 FOCUSED_APP_RE = re.compile(r"mFocusedApp=ActivityRecord\{[^ ]+ [^ ]+ ([A-Za-z0-9._]+)/")
 MAX_GESTURE_MS = 60_000
 MAX_TOAST_MS = 60_000
-MAX_DELAY_MS = 600_000
-MAX_LOOP = 10_000
-MAX_CHECK_COUNT = 200
-MAX_CHECK_INTERVAL_MS = 60_000
-MAX_CLICK_COUNT = 1_000
-MAX_POINTS = 120
-MAX_FINGERS = 10
-MAX_ITEMS = 300
-MAX_WHEN_ITEMS = 8
-MAX_AREA_POINTS = 2_000
-MIN_AREA_STEP = 8
+MIN_AREA_STEP = 1
 DEFAULT_CLICK_INTERVAL_MS = 100
-MAX_CLICK_INTERVAL_MS = 60_000
-MAX_JSON_BYTES = 2_000_000
-MAX_IMAGE_BYTES = 8_000_000
-MAX_IMAGE_EDGE = 4096
-MAX_TEXT_FILE_BYTES = 1_000_000
-MAX_TEXT_LINES = 5_000
-MAX_SCRIPT_CHARS = 20_000
-MAX_RESOLUTION_WIDTH = 20_000
+DEFAULT_CLICK_DURATION_MS = 80
+DEFAULT_SWIPE_DURATION_MS = 1000
+DEFAULT_IMAGE_THRESHOLD = 0.85
+DEFAULT_CLICK_COLOR_THRESHOLD = 0.95
+DEFAULT_CONDITION_COLOR_THRESHOLD = 0.85
+DEFAULT_CHECK_COUNT = 1
+DEFAULT_CHECK_INTERVAL_MS = 500
+DEFAULT_SCRIPT_TIMEOUT_MS = 30_000
+DEFAULT_VIBRATE_DURATION_MS = 1000
+DEFAULT_VIBRATE_COUNT = 1
+DEFAULT_VIBRATE_INTERVAL_MS = 100
+MAX_SCRIPT_CHARS = 32 * 1024
+MAX_RESOLUTION_WIDTH = 9_999
 MAX_RESOLUTION_HEIGHT = 9_999
-MAX_ZIP_ENTRIES = 256
-MAX_ZIP_UNCOMPRESSED = 64 * 1024 * 1024
+MAX_HTTP_TIMEOUT_MS = 50_000
 WARN_IMAGE_BYTES = 2_000_000
 DEFAULT_RETRY_INTERVAL_MS = 100
 FLOW_TYPES = frozenset({"next", "stop", "pause", "goto"})
@@ -208,13 +200,13 @@ def _warn(message: str) -> dict[str, str]:
 HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("nodeDepth", "NODE_DEPTH", "从 dump 抄 depth 写入 nodeDepth，根节点为 1。", "references/02-vision-actions.md"),
     ("too broad", "NODE_TOO_BROAD", "补 nodeId 或 nodeText 或 nodeDesc，不要只写包名和类名。", "references/02-vision-actions.md"),
-    ("packageName required", "NODE_PACKAGE", "clickNode/scrollRow 必须带 dump 来的 packageName。", "references/playbooks/choose-locator.md"),
+    ("packageName required", "NODE_PACKAGE", "when.node 与 extract.mode=node 必须带 dump 来的 packageName。", "references/playbooks/choose-locator.md"),
     ("nodeClass required", "NODE_CLASS", "clickNode/scrollRow 必须带 dump 来的 nodeClass。", "references/02-vision-actions.md"),
-    ("duration must be < intervalMs", "CLICK_INTERVAL", "把 duration 改到小于 intervalMs；省略间隔时按 100ms 比较。", "references/constraints.md"),
-    ("requires stepX", "AREA_STEP", "clickArea 必须写 stepX/stepY，且都 >= 8。", "references/constraints.md"),
+    ("duration must be", "CLICK_INTERVAL", "连点/区域点击的 duration 不能大于 intervalMs；多指连点必须小于 intervalMs。省略间隔时按 100ms 比较。", "references/constraints.md"),
+    ("requires stepX", "AREA_STEP", "clickArea 必须写 stepX/stepY，且都 >= 1。", "references/constraints.md"),
     ("not open", "CLOSED_ACTION", "改用开放枚举中的 actionType，closed 名单见 closed-actions.md。", "references/closed-actions.md"),
     ('protocolVersion must be "1.1"', "PROTOCOL_11", "把 manifest 与 script 的 protocolVersion 都改成 1.1。", "references/ir-schema.md"),
-    ("out of resolution", "COORD_BOUNDS", "坐标必须是采集分辨率像素，且 0 <= x < width、0 <= y < height。", "references/constraints.md"),
+    ("out of resolution", "COORD_BOUNDS", "坐标必须是采集分辨率像素，且 0 <= x <= width、0 <= y <= height。", "references/constraints.md"),
     ("unknown fields", "UNKNOWN_FIELD", "删掉幻觉字段，只保留 catalog 登记名。", "references/action-catalog.md"),
     ("missing image file", "MISSING_IMAGE", "用 crop 把模板写到 images/，并让 imagePath 指向该文件。", "references/playbooks/crop-click-image.md"),
     ("missing file", "MISSING_FILE", "补 files/ 下被引用的文本组或脚本文件。", "references/05-data-file.md"),
@@ -231,20 +223,17 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("nodes.json has no nodes", "DUMP_EMPTY", "dump 为空时改用 clickImage 或 clickText。", "references/playbooks/choose-locator.md"),
     ("must match script.protocolVersion", "PROTOCOL_MISMATCH", "让 manifest.protocolVersion 与 script.protocolVersion 保持一致。", "references/ir-schema.md"),
     ("not a valid png", "BAD_PNG", "模板必须是真实 PNG，重新 crop 到 images/。", "references/playbooks/crop-click-image.md"),
-    ("image edge exceeds", "IMAGE_EDGE", "模板边长不能超过 4096，重新裁小图。", "references/constraints.md"),
-    ("image exceeds", "IMAGE_SIZE", "模板不能超过 8MB，重新裁小图。", "references/constraints.md"),
-    ("intervalMs must be <=", "CLICK_INTERVAL_MAX", "连点或区域点击的 intervalMs 不能超过 60000。", "references/constraints.md"),
     ("gesture total duration", "GESTURE_TOTAL", "手势各点 durationMs 之和不能超过 60000。", "references/constraints.md"),
     ("taskName must not contain slash", "TASK_NAME", "任务名不要包含 / 或 \\。", "references/ir-schema.md"),
-    ("script file exceeds", "SCRIPT_FILE", "脚本文件不能超过 20000 字。", "references/05-data-file.md"),
-    ("extract mode=node requires nodeId", "EXTRACT_NODE_ID", "extract.mode=node 只能按 nodeId 提取，从 dump 抄稳定 resource-id。", "references/05-data-file.md"),
-    ("must be integer >= 1 for scrollRow", "SCROLL_DEPTH", "scrollRow.nodeDepth 必须是 dump 的整数 depth，不能写范围。", "references/playbooks/scroll-list.md"),
+    ("script file exceeds", "SCRIPT_FILE", "脚本文件不能超过 32KB。", "references/05-data-file.md"),
+    ("extract mode=node", "EXTRACT_NODE", "extract.mode=node 原生编辑强制包名和类名。nodeId 建议从 dump 抄。", "references/05-data-file.md"),
+    ("must be integer >= 0 for scrollRow", "SCROLL_DEPTH", "scrollRow.nodeDepth 必须是 dump 的整数 depth，不能写范围。", "references/playbooks/scroll-list.md"),
     ("must be integer >= 0 for scrollRow", "SCROLL_INDEX", "scrollRow.nodeIndex 省略或写 0 表示第一个，不能写 -1。", "references/02-vision-actions.md"),
+    ("requires searchRegion, searchRegionVar, or x+y", "COLOR_TARGET", "找色原生编辑器要求限制区域或指定位置，二者写一种。", "references/02-vision-actions.md"),
     ("only works on number variables", "VAR_TYPE", "四则运算只用于 number 变量；文本变量只用 set / judge eq|ne。", "references/05-data-file.md"),
     ("GET cannot have body", "HTTP_GET_BODY", "GET 不要写 body；查询参数放 params。", "references/05-data-file.md"),
-    ("when.image matchIndex cannot be -1", "WHEN_IMAGE_INDEX", "图条件 matchIndex 用 0 或 1 表示第一个，>= 2 表示第 N 个；最后一个先改文字或节点条件。", "references/04-structure.md"),
     ("ocrMode only allowed", "OCR_MODE_PATH", "ocrMode 只写在 OCR 路径上：clickText/when.text 的 source=ocr，或 extract.mode=ocr。", "references/constraints.md"),
-    ("ocrMode required", "OCR_MODE_REQUIRED", "OCR 路径必须显式写 ocrMode：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
+    ("ocrMode omitted", "OCR_MODE_DEFAULT", "OCR 路径省略 ocrMode 时按原生默认 A。建议显式写：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
     ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
     ("must be var_* of an integer number variable", "VAR_INT", "延时、循环、序号和滚动行要用整数 number 变量，写成 var_*。", "references/05-variables.md"),
     ("use only one of", "VAR_MODE", "同一字段的固定值、随机值和变量 id 只能写一种，导入才会选对运行时类型。", "references/05-variables.md"),
@@ -472,6 +461,13 @@ def _check_search_region(
             _check_declared_var(node.get("searchRegionVar"), f"{label}.searchRegionVar", declared_vars, issues, expect="area")
 
 
+def _check_color_target(node: dict[str, Any], label: str, issues: list[dict[str, str]]) -> None:
+    has_region = "searchRegion" in node or _is_var_id(node.get("searchRegionVar"))
+    has_point = "x" in node and "y" in node
+    if not has_region and not has_point:
+        issues.append(_err(f"{label}: clickColor/when.color requires searchRegion, searchRegionVar, or x+y"))
+
+
 def _check_image_or_var(
     node: dict[str, Any],
     label: str,
@@ -548,7 +544,17 @@ def _check_delay_ms(
     if _is_var_id(value):
         _check_int_var(value, label, declared_vars, declared_values, issues)
         return
-    _check_delay_or_duration(value, label, issues, max_ms=MAX_DELAY_MS)
+    if _is_number(value):
+        if value < 0:
+            issues.append(_warn(f"{label} < 0; native delay editor can save any integer"))
+        return
+    if isinstance(value, list) and len(value) == 2 and all(_is_number(v) for v in value):
+        if value[0] < 0 or value[1] < 0:
+            issues.append(_warn(f"{label} range < 0; native delay editor can save any integer"))
+        if value[0] > value[1]:
+            issues.append(_warn(f"{label} range min>max; native delay editor swaps the two values"))
+        return
+    issues.append(_err(f"{label} must be number or [min,max]"))
 
 
 def _check_press_lt_interval(
@@ -557,13 +563,16 @@ def _check_press_lt_interval(
     label: str,
     issues: list[dict[str, str]],
     default_interval: float = DEFAULT_CLICK_INTERVAL_MS,
+    allow_equal: bool = True,
 ) -> None:
     peak = _duration_peak(duration) if duration is not None else None
     if peak is None:
         return
     gap = interval if _is_number(interval) else default_interval
-    if peak >= float(gap):
-        issues.append(_err(f"{label}: duration must be < intervalMs ({gap:g}); press longer than interval fails at runtime"))
+    too_long = peak > float(gap) if allow_equal else peak >= float(gap)
+    if too_long:
+        op = "<=" if allow_equal else "<"
+        issues.append(_err(f"{label}: duration must be {op} intervalMs ({gap:g})"))
 
 
 def _check_match_index(
@@ -579,8 +588,7 @@ def _check_match_index(
     if not isinstance(value, int) or isinstance(value, bool):
         issues.append(_err(f"{label} must be integer or var_*"))
         return
-    if value < -1:
-        issues.append(_err(f"{label} must be -1 (last), 0 or 1 (first), or >= 2"))
+    # Native match-index editors save any integer, including values below -1.
 
 
 def _check_ocr_mode(
@@ -596,7 +604,7 @@ def _check_ocr_mode(
             issues.append(_err(f"{label}.ocrMode only allowed on OCR path"))
         return
     if "ocrMode" not in node:
-        issues.append(_err(f"{label}.ocrMode required on OCR path"))
+        issues.append(_warn(f"{label}.ocrMode omitted; native default is A"))
         return
     mode = node.get("ocrMode")
     allowed_text = "|".join(sorted(allowed))
@@ -679,16 +687,12 @@ def _check_package_name(
     if allow_interp and _has_var_interp(value):
         _check_var_interp(value, f"{label}.packageName", declared_names or set(), issues)
         return
-    if not PACKAGE_RE.match(value.strip()):
-        issues.append(_err(f"{label}: packageName looks invalid: {value!r}"))
 
 
 def _check_http_url(value: Any, label: str, issues: list[dict[str, str]]) -> None:
     if not isinstance(value, str) or not value.strip():
         issues.append(_err(f"{label}: url required"))
         return
-    if not URL_RE.match(value.strip()):
-        issues.append(_err(f"{label}: url must start with http:// or https://"))
 
 
 def _check_loop(
@@ -716,8 +720,6 @@ def _check_loop(
     if has_count:
         if not isinstance(value["count"], int) or isinstance(value["count"], bool) or value["count"] < 1:
             issues.append(_err(f"{nid}.loop.count must be integer >= 1"))
-        elif value["count"] > MAX_LOOP:
-            issues.append(_err(f"{nid}.loop.count must be <= {MAX_LOOP}"))
         return
     if "min" not in value or "max" not in value:
         issues.append(_err(f"{nid}.loop requires count or min+max"))
@@ -725,20 +727,20 @@ def _check_loop(
     if not isinstance(value["min"], int) or not isinstance(value["max"], int) or isinstance(value["min"], bool) or isinstance(value["max"], bool):
         issues.append(_err(f"{nid}.loop.min/max must be integers"))
         return
-    if value["min"] < 1 or value["max"] < 1 or value["min"] > value["max"]:
+    if value["min"] < 0 or value["max"] <= value["min"]:
         issues.append(_err(f"{nid}.loop.min/max invalid"))
-    elif value["max"] > MAX_LOOP:
-        issues.append(_err(f"{nid}.loop.max must be <= {MAX_LOOP}"))
 
 
-def collect_nodes(items: list[dict[str, Any]]) -> list[tuple[dict[str, Any], bool]]:
+def collect_nodes(items: list[dict[str, Any]], in_group: bool = False) -> list[tuple[dict[str, Any], bool]]:
     out: list[tuple[dict[str, Any], bool]] = []
     for item in items:
-        out.append((item, False))
-        if item.get("itemType") == "group":
-            for child in item.get("actions") or []:
-                if isinstance(child, dict):
-                    out.append((child, True))
+        if not isinstance(item, dict):
+            continue
+        out.append((item, in_group))
+        if item.get("itemType") == "group" or (item.get("actions") is not None and not item.get("actionType")):
+            children = item.get("actions") or []
+            if isinstance(children, list):
+                out.extend(collect_nodes(children, True))
     return out
 
 
@@ -746,7 +748,7 @@ def _xy_in_screen(x: Any, y: Any, width: int, height: int, label: str, issues: l
     if not _is_number(x) or not _is_number(y):
         issues.append(_err(f"{label} x/y must be numbers"))
         return
-    if not (0 <= x < width and 0 <= y < height):
+    if not (0 <= x <= width and 0 <= y <= height):
         issues.append(_err(f"{label} ({x},{y}) out of resolution {width}x{height}"))
 
 
@@ -755,32 +757,21 @@ def _check_region(region: Any, width: int, height: int, label: str, issues: list
         issues.append(_err(f"{label} must be [left,top,right,bottom]"))
         return
     left, top, right, bottom = region
-    if left >= right or top >= bottom:
-        issues.append(_err(f"{label} left<right and top<bottom required"))
+    if left > right or top > bottom:
+        issues.append(_err(f"{label} left<=right and top<=bottom required"))
     if left < 0 or top < 0 or right > width or bottom > height:
         issues.append(_err(f"{label} out of resolution {width}x{height}"))
-    if right - left < 2 or bottom - top < 2:
-        issues.append(_err(f"{label} is too small; width and height must be >= 2 px"))
 
 
 def _check_retry(node: dict[str, Any], nid: str, issues: list[dict[str, str]]) -> None:
-    if "checkCount" in node and (not isinstance(node.get("checkCount"), int) or node["checkCount"] < 1):
-        issues.append(_err(f"{nid}.checkCount must be integer >= 1"))
-    elif "checkCount" in node and node["checkCount"] > MAX_CHECK_COUNT:
-        issues.append(_err(f"{nid}.checkCount must be <= {MAX_CHECK_COUNT}"))
-    if "checkIntervalMs" in node and (not _is_number(node["checkIntervalMs"]) or node["checkIntervalMs"] < 1):
-        issues.append(_err(f"{nid}.checkIntervalMs must be number >= 1"))
-    elif "checkIntervalMs" in node and node["checkIntervalMs"] > MAX_CHECK_INTERVAL_MS:
-        issues.append(_err(f"{nid}.checkIntervalMs must be <= {MAX_CHECK_INTERVAL_MS}"))
+    if "checkCount" in node and (not isinstance(node.get("checkCount"), int) or isinstance(node.get("checkCount"), bool)):
+        issues.append(_err(f"{nid}.checkCount must be integer"))
+    if "checkIntervalMs" in node and not _is_number(node["checkIntervalMs"]):
+        issues.append(_err(f"{nid}.checkIntervalMs must be number"))
     if "duration" in node:
-        _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, min_ms=1, max_ms=MAX_GESTURE_MS)
-        _check_press_lt_interval(
-            node.get("duration"),
-            None,
-            nid,
-            issues,
-            default_interval=DEFAULT_RETRY_INTERVAL_MS,
-        )
+        _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, min_ms=0, max_ms=MAX_GESTURE_MS)
+        # Recognition clicks keep interval on the native action, but the public
+        # protocol does not carry intervalMs. Do not invent a 100ms comparison.
 
 
 def _require_str(node: dict[str, Any], key: str, nid: str, issues: list[dict[str, str]]) -> str | None:
@@ -802,7 +793,10 @@ def _check_node_fields(
     declared_values: dict[str, Any] | None = None,
 ) -> None:
     if require_pkg_class:
-        _check_package_name(node.get("packageName"), nid, issues, allow_interp, declared_names)
+        if not isinstance(node.get("packageName"), str) or not str(node.get("packageName")).strip():
+            issues.append(_warn(f"{nid}: packageName empty; native clickNode editor only requires nodeClass"))
+        else:
+            _check_package_name(node.get("packageName"), nid, issues, allow_interp, declared_names)
         _require_str(node, "nodeClass", nid, issues)
     elif "packageName" in node:
         _check_package_name(node.get("packageName"), nid, issues, allow_interp, declared_names)
@@ -821,18 +815,18 @@ def _check_node_fields(
     if "nodeDepth" in node:
         depth = node.get("nodeDepth")
         if isinstance(depth, int) and not isinstance(depth, bool):
-            if depth < 1:
-                issues.append(_err(f"{nid}.nodeDepth must be >= 1 (root is 1)"))
+            if depth < 0:
+                issues.append(_err(f"{nid}.nodeDepth must be >= 0"))
         elif isinstance(depth, str) and NODE_DEPTH_RE.match(depth.strip()):
             raw = depth.strip()
             if "-" in raw:
                 start_s, end_s = raw.split("-", 1)
                 if int(start_s) > int(end_s):
-                    issues.append(_err(f"{nid}.nodeDepth range start must be <= end"))
+                    issues.append(_warn(f"{nid}.nodeDepth range start > end; native node editor only checks format"))
         elif allow_interp and _has_var_interp(depth):
             _check_var_interp(depth, f"{nid}.nodeDepth", declared_names or set(), issues)
         else:
-            issues.append(_err(f"{nid}.nodeDepth must be int >= 1 or range string like 10-15"))
+            issues.append(_err(f"{nid}.nodeDepth must be int >= 0 or range string like 10-15"))
 
 
 def _check_when(
@@ -856,11 +850,11 @@ def _check_when(
     if when.get("match") not in (None, "all", "any"):
         issues.append(_err(f"{nid}.when.match must be all|any"))
     items = when.get("items")
-    if not isinstance(items, list) or not items:
-        issues.append(_err(f"{nid}.when.items must be non-empty array"))
+    if not isinstance(items, list):
+        issues.append(_err(f"{nid}.when.items must be array"))
         return
-    if len(items) > MAX_WHEN_ITEMS:
-        issues.append(_err(f"{nid}.when.items must have <= {MAX_WHEN_ITEMS} conditions"))
+    if not items:
+        issues.append(_warn(f"{nid}.when.items empty; native condition list can be saved empty"))
     for idx, item in enumerate(items):
         label = f"{nid}.when.items[{idx}]"
         if not isinstance(item, dict):
@@ -877,8 +871,6 @@ def _check_when(
             _check_search_region(item, label, width, height, declared_vars or {}, issues)
             if "matchIndex" in item:
                 _check_match_index(item.get("matchIndex"), f"{label}.matchIndex", issues, declared_vars, declared_values)
-                if item.get("matchIndex") == -1:
-                    issues.append(_err(f"{label}: when.image matchIndex cannot be -1"))
         elif typ == "text":
             extra_i = sorted(
                 set(item) - {"type", "text", "varId", "source", "matchMode", "searchRegion", "searchRegionVar", "invert", "matchIndex", "checkCount", "checkIntervalMs", "ocrMode"}
@@ -929,6 +921,7 @@ def _check_when(
                 else:
                     _xy_in_screen(item.get("x"), item.get("y"), width, height, label, issues)
             _check_search_region(item, label, width, height, declared_vars or {}, issues)
+            _check_color_target(item, label, issues)
         elif typ == "node":
             extra_i = sorted(
                 set(item)
@@ -961,11 +954,13 @@ def _check_when(
                 declared_vars=declared_vars,
                 declared_values=declared_values,
             )
+            if not isinstance(item.get("packageName"), str) or not str(item.get("packageName")).strip():
+                issues.append(_err(f"{label}: packageName required"))
             _check_node_interp(item, label, declared_names or set(), issues)
             if not any(isinstance(item.get(k), str) and str(item.get(k)).strip() for k in ("nodeId", "nodeText", "nodeDesc")):
-                issues.append(_err(f"{label}: node condition requires nodeId or nodeText or nodeDesc"))
+                issues.append(_warn(f"{label}: node condition has no nodeId/nodeText/nodeDesc; native editor only requires package and class"))
             if "nodeDepth" not in item:
-                issues.append(_err(f"{label}: node condition requires nodeDepth from dump (root=1)"))
+                issues.append(_warn(f"{label}: nodeDepth omitted; native node editor allows empty depth"))
             if item.get("nodeText") and item.get("nodeDesc"):
                 issues.append(_warn(f"{label}: nodeText and nodeDesc are exclusive; nodeText wins"))
             _check_search_region(item, label, width, height, declared_vars or {}, issues)
@@ -977,8 +972,8 @@ def _check_when(
             issues.append(_err(f"{label}.invert must be boolean"))
         if "threshold" in item:
             thr = item.get("threshold")
-            if not _is_number(thr) or not (0.5 <= float(thr) <= 0.99):
-                issues.append(_err(f"{label}.threshold must be 0.5~0.99"))
+            if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
+                issues.append(_err(f"{label}.threshold must be 0.5~1.0"))
 
 
 def click_node_draft(node: dict[str, Any]) -> dict[str, Any] | None:
@@ -997,7 +992,10 @@ def click_node_draft(node: dict[str, Any]) -> dict[str, Any] | None:
         "nodeClass": node_class,
         "nodeDepth": node.get("depth") or node.get("nodeDepth"),
         "clickMode": "gesture",
+        "nodeIndex": 1,
         "checkCount": 5,
+        "checkIntervalMs": 500,
+        "duration": 80,
     }
     if node_id:
         draft["nodeId"] = node_id
@@ -1046,55 +1044,24 @@ def _check_template_image(
     screen_h: int | None = None,
 ) -> None:
     size = path.stat().st_size
-    if size > MAX_IMAGE_BYTES:
-        issues.append(_err(f"image exceeds {MAX_IMAGE_BYTES} bytes: {rel}"))
-        return
     dims = png_size(path)
     if dims is None:
         issues.append(_err(f"not a valid png: {rel}"))
         return
-    if dims[0] > MAX_IMAGE_EDGE or dims[1] > MAX_IMAGE_EDGE:
-        issues.append(_err(f"image edge exceeds {MAX_IMAGE_EDGE}: {rel} is {dims[0]}x{dims[1]}"))
-    elif size > WARN_IMAGE_BYTES:
+    if size > WARN_IMAGE_BYTES:
         issues.append(_warn(f"template larger than 2MB: {rel}"))
     if screen_w and screen_h and dims[0] >= screen_w and dims[1] >= screen_h:
         issues.append(_warn(f"template is close to full screen: {rel}"))
 
 
 def _check_text_file(path: Path, rel: str, issues: list[dict[str, str]], script_file: bool = False) -> None:
-    size = path.stat().st_size
-    if size > MAX_TEXT_FILE_BYTES:
-        issues.append(_err(f"{rel} exceeds {MAX_TEXT_FILE_BYTES} bytes"))
-        return
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         issues.append(_err(f"{rel} must be UTF-8 text"))
         return
-    lines = text.splitlines()
-    if len(lines) > MAX_TEXT_LINES:
-        issues.append(_err(f"{rel} exceeds {MAX_TEXT_LINES} lines"))
     if script_file and len(text) > MAX_SCRIPT_CHARS:
         issues.append(_err(f"script file exceeds {MAX_SCRIPT_CHARS} characters: {rel}"))
-
-
-def _check_pack_limits(bundle: Path, issues: list[dict[str, str]]) -> None:
-    skip_names = {".DS_Store", ".gitkeep"}
-    allowed_roots = {"manifest.json", "script.json", "images", "files"}
-    entries = 0
-    total = 0
-    for path in bundle.rglob("*"):
-        if not path.is_file() or path.name in skip_names:
-            continue
-        rel = path.relative_to(bundle)
-        if rel.parts[0] not in allowed_roots:
-            continue
-        entries += 1
-        total += path.stat().st_size
-    if entries > MAX_ZIP_ENTRIES:
-        issues.append(_err(f"pack entries {entries} exceed {MAX_ZIP_ENTRIES}"))
-    if total > MAX_ZIP_UNCOMPRESSED:
-        issues.append(_err(f"pack size {total} exceeds {MAX_ZIP_UNCOMPRESSED} bytes"))
 
 
 def png_size(path: Path) -> tuple[int, int] | None:
@@ -1286,10 +1253,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     script_protocol = script.get("protocolVersion")
     if man_protocol == PROTOCOL_VERSION and script_protocol == PROTOCOL_VERSION and man_protocol != script_protocol:
         issues.append(_err("manifest.protocolVersion must match script.protocolVersion"))
-    for json_name in ("manifest.json", "script.json"):
-        json_path = bundle / json_name
-        if json_path.is_file() and json_path.stat().st_size > MAX_JSON_BYTES:
-            issues.append(_err(f"{json_name} exceeds {MAX_JSON_BYTES} bytes"))
     task_name = script.get("taskName")
     if not task_name:
         issues.append(_err("script.taskName required"))
@@ -1314,9 +1277,7 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
     if width < 1 or height < 1:
         issues.append(_err("resolution width/height must be >= 1"))
     if width > MAX_RESOLUTION_WIDTH or height > MAX_RESOLUTION_HEIGHT:
-        issues.append(_err(
-            f"resolution width must be <= {MAX_RESOLUTION_WIDTH} and height must be <= {MAX_RESOLUTION_HEIGHT}"
-        ))
+        issues.append(_err(f"resolution width/height must be <= {MAX_RESOLUTION_WIDTH}"))
     if isinstance(man_res, dict) and (
         man_res.get("width") != script_res.get("width") or man_res.get("height") != script_res.get("height")
     ):
@@ -1332,11 +1293,9 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             issues.append(_err(f"forbidden marker in script.json: {marker}"))
 
     items = script.get("items")
-    if not isinstance(items, list) or not items:
-        issues.append(_err("script.items must be a non-empty array"))
+    if not isinstance(items, list):
+        issues.append(_err("script.items must be an array"))
         return issues
-    if len(items) > MAX_ITEMS:
-        issues.append(_err(f"script.items must have <= {MAX_ITEMS} top-level nodes"))
 
     declared_vars: dict[str, str] = {}
     declared_var_values: dict[str, Any] = {}
@@ -1448,8 +1407,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         issues.append(_err(f"missing file: {file_path}"))
 
     nodes = collect_nodes(items)
-    if len(nodes) > MAX_ITEMS:
-        issues.append(_err(f"script node count must be <= {MAX_ITEMS}"))
     ids: set[str] = set()
     script_files: set[str] = set()
 
@@ -1458,10 +1415,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         if not isinstance(nid, str) or not ID_RE.match(nid):
             issues.append(_err(f"invalid id: {nid!r}"))
             continue
-        if in_group:
-            if not ACT_ID_RE.match(nid):
-                issues.append(_err(f"{nid}: group child id must be act_*"))
-        elif node.get("itemType") == "group":
+        is_group = node.get("itemType") == "group" or (
+            node.get("actions") is not None and not node.get("actionType")
+        )
+        if is_group:
             if not GRP_ID_RE.match(nid):
                 issues.append(_err(f"{nid}: group id must be grp_*"))
         elif not ACT_ID_RE.match(nid):
@@ -1522,17 +1479,15 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             )
 
         if node.get("itemType") == "group" or (
-            not in_group and node.get("actions") and not node.get("actionType")
+            node.get("actions") is not None and not node.get("actionType")
         ):
             if node.get("itemType") != "group":
                 issues.append(_err(f"{nid}: group must set itemType=group"))
             _check_unknown_keys(node, COMMON_KEYS | {"actions"}, nid, issues)
-            if "actions" not in node or not node["actions"]:
+            if "actions" not in node or not isinstance(node.get("actions"), list):
                 issues.append(_err(f"{nid}: group.actions required"))
             if node.get("actionType"):
                 issues.append(_err(f"{nid}: group must not have actionType"))
-            if in_group:
-                issues.append(_err("nested group not allowed"))
             for child in node.get("actions") or []:
                 if not isinstance(child, dict):
                     issues.append(_err(f"{nid}: group child must be object"))
@@ -1544,8 +1499,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
 
         if not in_group and node.get("itemType") != "action":
             issues.append(_err(f"{nid}: top-level action must set itemType=action"))
-        if in_group and node.get("itemType") == "group":
-            issues.append(_err("nested group not allowed"))
         action_type = node.get("actionType")
         if action_type not in OPEN_ACTION_TYPES:
             issues.append(_err(f"{nid}: actionType not open: {action_type}"))
@@ -1591,24 +1544,19 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}: swipe requires endX,endY"))
             else:
                 _xy_in_screen(node.get("endX"), node.get("endY"), width, height, f"{nid}.end", issues)
-            if "duration" in node and (not _is_number(node["duration"]) or node["duration"] < 1):
-                issues.append(_err(f"{nid}.duration must be number >= 1"))
-            elif "duration" in node and node["duration"] > MAX_GESTURE_MS:
-                issues.append(_err(f"{nid}.duration must be <= {MAX_GESTURE_MS}"))
-            if not start_var and not end_var and all(k in node for k in ("startX", "startY", "endX", "endY")):
-                if node.get("startX") == node.get("endX") and node.get("startY") == node.get("endY"):
-                    issues.append(_err(f"{nid}: swipe start and end must differ"))
+            if "duration" in node and not _is_number(node["duration"]):
+                issues.append(_err(f"{nid}.duration must be number"))
+            elif "duration" in node and (node["duration"] < 1 or node["duration"] > MAX_GESTURE_MS):
+                issues.append(_warn(f"{nid}.duration outside 1~{MAX_GESTURE_MS}; native swipe editor only requires a filled number, runtime clamps"))
             for hold in ("startHoldMs", "endHoldMs"):
-                if hold in node and (not _is_number(node[hold]) or node[hold] < 0):
-                    issues.append(_err(f"{nid}.{hold} must be number >= 0"))
-                elif hold in node and node[hold] > MAX_GESTURE_MS:
-                    issues.append(_err(f"{nid}.{hold} must be <= {MAX_GESTURE_MS}"))
+                if hold in node and not _is_number(node[hold]):
+                    issues.append(_err(f"{nid}.{hold} must be number"))
+                elif hold in node and (node[hold] < 0 or node[hold] > MAX_GESTURE_MS):
+                    issues.append(_warn(f"{nid}.{hold} outside 0~{MAX_GESTURE_MS}; native swipe editor only rejects values above 60000"))
         elif action_type == "gesture":
             points = node.get("points")
             if not isinstance(points, list) or len(points) < 2:
                 issues.append(_err(f"{nid}: gesture requires at least 2 points"))
-            elif len(points) > MAX_POINTS:
-                issues.append(_err(f"{nid}: gesture points must be <= {MAX_POINTS}"))
             else:
                 _check_gesture_points(points, width, height, nid, issues)
                 first = points[0] if isinstance(points[0], dict) else {}
@@ -1673,8 +1621,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             _check_search_region(node, nid, width, height, declared_vars, issues)
             if "threshold" in node:
                 thr = node.get("threshold")
-                if not _is_number(thr) or not (0.5 <= float(thr) <= 0.99):
-                    issues.append(_err(f"{nid}.threshold must be 0.5~0.99"))
+                if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
+                    issues.append(_err(f"{nid}.threshold must be 0.5~1.0"))
             _check_retry(node, nid, issues)
         elif action_type == "clickContinue":
             has_var = _is_var_id(node.get("varId"))
@@ -1687,14 +1635,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}: clickContinue requires x,y"))
             else:
                 _xy_in_screen(node.get("x"), node.get("y"), width, height, f"{nid}.clickContinue", issues)
-            if not isinstance(node.get("clickCount"), int) or node.get("clickCount") < 1:
-                issues.append(_err(f"{nid}.clickCount must be integer >= 1"))
-            elif node.get("clickCount") > MAX_CLICK_COUNT:
-                issues.append(_err(f"{nid}.clickCount must be <= {MAX_CLICK_COUNT}"))
+            if not isinstance(node.get("clickCount"), int) or isinstance(node.get("clickCount"), bool):
+                issues.append(_err(f"{nid}.clickCount must be integer"))
             if "intervalMs" in node and (not _is_number(node["intervalMs"]) or node["intervalMs"] < 1):
                 issues.append(_err(f"{nid}.intervalMs must be number >= 1"))
-            elif "intervalMs" in node and node["intervalMs"] > MAX_CLICK_INTERVAL_MS:
-                issues.append(_err(f"{nid}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
             if "duration" in node:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
             _check_press_lt_interval(node.get("duration"), node.get("intervalMs"), nid, issues)
@@ -1716,36 +1660,17 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         issues.append(_err(f"{nid}: clickArea requires {key} (runtime fails when grid step is missing)"))
                     elif not _is_number(node[key]) or node[key] < MIN_AREA_STEP:
                         issues.append(_err(f"{nid}.{key} must be number >= {MIN_AREA_STEP}"))
-                region = node.get("region")
-                if (
-                    isinstance(region, list)
-                    and len(region) == 4
-                    and _is_number(node.get("stepX"))
-                    and _is_number(node.get("stepY"))
-                    and node["stepX"] > 0
-                    and node["stepY"] > 0
-                ):
-                    cols = int((region[2] - region[0]) / node["stepX"]) + 1
-                    rows = int((region[3] - region[1]) / node["stepY"]) + 1
-                    if cols * rows > MAX_AREA_POINTS:
-                        issues.append(_err(f"{nid}: clickArea grid {cols}x{rows} exceeds {MAX_AREA_POINTS} points; increase stepX/stepY"))
-            elif not isinstance(node.get("clickCount"), int) or node.get("clickCount") < 1:
-                issues.append(_err(f"{nid}.clickCount must be integer >= 1"))
-            elif node.get("clickCount") > MAX_CLICK_COUNT:
-                issues.append(_err(f"{nid}.clickCount must be <= {MAX_CLICK_COUNT}"))
+            elif not isinstance(node.get("clickCount"), int) or isinstance(node.get("clickCount"), bool):
+                issues.append(_err(f"{nid}.clickCount must be integer"))
             if "intervalMs" in node and (not _is_number(node["intervalMs"]) or node["intervalMs"] < 1):
                 issues.append(_err(f"{nid}.intervalMs must be number >= 1"))
-            elif "intervalMs" in node and node["intervalMs"] > MAX_CLICK_INTERVAL_MS:
-                issues.append(_err(f"{nid}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
             if "duration" in node:
                 _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
             _check_press_lt_interval(node.get("duration"), node.get("intervalMs"), nid, issues)
         elif action_type == "gestureMulti":
             fingers = node.get("fingers")
-            if not isinstance(fingers, list) or len(fingers) < 2:
-                issues.append(_err(f"{nid}: gestureMulti requires at least 2 fingers"))
-            elif len(fingers) > MAX_FINGERS:
-                issues.append(_err(f"{nid}: gestureMulti fingers must be <= {MAX_FINGERS}"))
+            if not isinstance(fingers, list) or len(fingers) < 1:
+                issues.append(_err(f"{nid}: gestureMulti requires at least 1 finger"))
             else:
                 for idx, finger in enumerate(fingers):
                     label = f"{nid}.fingers[{idx}]"
@@ -1754,8 +1679,18 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         continue
                     ftype = finger.get("type")
                     if "delayMs" in finger:
-                        _check_delay_or_duration(finger.get("delayMs"), f"{label}.delayMs", issues, allow_range=False, max_ms=MAX_DELAY_MS)
-                    if "duration" in finger:
+                        delay = finger.get("delayMs")
+                        if not _is_number(delay):
+                            issues.append(_err(f"{label}.delayMs must be number"))
+                        elif delay < 0:
+                            issues.append(_warn(f"{label}.delayMs < 0; native finger delay editor can save any integer"))
+                    if "duration" in finger and finger.get("type") == "swipe":
+                        duration = finger.get("duration")
+                        if not _is_number(duration):
+                            issues.append(_err(f"{label}.duration must be number"))
+                        elif duration < 1 or duration > MAX_GESTURE_MS:
+                            issues.append(_warn(f"{label}.duration outside 1~{MAX_GESTURE_MS}; native swipe editor only requires a filled number"))
+                    elif "duration" in finger:
                         _check_delay_or_duration(finger.get("duration"), f"{label}.duration", issues, max_ms=MAX_GESTURE_MS)
                     if ftype == "click":
                         extra = sorted(set(finger) - {"type", "x", "y", "duration", "delayMs"})
@@ -1768,8 +1703,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                             issues.append(_err(f"{label} unknown fields {extra}"))
                         _xy_in_screen(finger.get("startX"), finger.get("startY"), width, height, f"{label}.start", issues)
                         _xy_in_screen(finger.get("endX"), finger.get("endY"), width, height, f"{label}.end", issues)
-                        if finger.get("startX") == finger.get("endX") and finger.get("startY") == finger.get("endY"):
-                            issues.append(_err(f"{label}: swipe start and end must differ"))
                     elif ftype == "gesture":
                         extra = sorted(set(finger) - {"type", "points", "duration", "delayMs"})
                         if extra:
@@ -1777,8 +1710,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         points = finger.get("points")
                         if not isinstance(points, list) or len(points) < 2:
                             issues.append(_err(f"{label}: gesture finger requires >=2 points"))
-                        elif len(points) > MAX_POINTS:
-                            issues.append(_err(f"{label}: gesture points must be <= {MAX_POINTS}"))
                         else:
                             _check_gesture_points(points, width, height, label, issues)
                     elif ftype == "clickContinue":
@@ -1788,13 +1719,15 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                         _xy_in_screen(finger.get("x"), finger.get("y"), width, height, label, issues)
                         if not isinstance(finger.get("clickCount"), int) or finger.get("clickCount") < 1:
                             issues.append(_err(f"{label}.clickCount must be integer >= 1"))
-                        elif finger.get("clickCount") > MAX_CLICK_COUNT:
-                            issues.append(_err(f"{label}.clickCount must be <= {MAX_CLICK_COUNT}"))
                         if "intervalMs" in finger and (not _is_number(finger["intervalMs"]) or finger["intervalMs"] < 1):
                             issues.append(_err(f"{label}.intervalMs must be number >= 1"))
-                        elif "intervalMs" in finger and finger["intervalMs"] > MAX_CLICK_INTERVAL_MS:
-                            issues.append(_err(f"{label}.intervalMs must be <= {MAX_CLICK_INTERVAL_MS}"))
-                        _check_press_lt_interval(finger.get("duration"), finger.get("intervalMs"), label, issues)
+                        _check_press_lt_interval(
+                            finger.get("duration"),
+                            finger.get("intervalMs"),
+                            label,
+                            issues,
+                            allow_equal=False,
+                        )
                     else:
                         issues.append(_err(f"{label}.type must be click|swipe|gesture|clickContinue"))
         elif action_type == "clickText":
@@ -1836,10 +1769,11 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     issues.append(_err(f"{nid}: clickColor x and y must be set together"))
                 else:
                     _xy_in_screen(node.get("x"), node.get("y"), width, height, nid, issues)
+            _check_color_target(node, nid, issues)
             if "threshold" in node:
                 thr = node.get("threshold")
-                if not _is_number(thr) or not (0.5 <= float(thr) <= 0.99):
-                    issues.append(_err(f"{nid}.threshold must be 0.5~0.99"))
+                if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
+                    issues.append(_err(f"{nid}.threshold must be 0.5~1.0"))
             _check_retry(node, nid, issues)
         elif action_type == "clickNode":
             _check_node_fields(
@@ -1853,9 +1787,9 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 declared_values=declared_var_values,
             )
             if not any(isinstance(node.get(k), str) and str(node.get(k)).strip() for k in ("nodeId", "nodeText", "nodeDesc")):
-                issues.append(_err(f"{nid}: clickNode requires nodeId or nodeText or nodeDesc from dump; package+class alone is too broad"))
+                issues.append(_warn(f"{nid}: clickNode has no nodeId/nodeText/nodeDesc; native editor only requires nodeClass"))
             if "nodeDepth" not in node:
-                issues.append(_err(f"{nid}: clickNode requires nodeDepth copied from dump (root=1); app default depth 1 would miss most controls"))
+                issues.append(_warn(f"{nid}: nodeDepth omitted; native clickNode editor allows empty depth"))
             if node.get("nodeText") and node.get("nodeDesc"):
                 issues.append(_warn(f"{nid}: nodeText and nodeDesc are exclusive at runtime; nodeText wins, leave nodeDesc empty"))
             if node.get("nodeText") and node.get("textMatch") not in (None, "exact", "contains"):
@@ -1865,12 +1799,13 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             _check_search_region(node, nid, width, height, declared_vars, issues)
             _check_retry(node, nid, issues)
         elif action_type == "scrollRow":
-            _check_package_name(node.get("packageName"), nid, issues)
+            if not isinstance(node.get("packageName"), str) or not str(node.get("packageName")).strip():
+                issues.append(_warn(f"{nid}: packageName empty; native scrollRow editor only requires nodeClass"))
             _require_str(node, "nodeClass", nid, issues)
             if "nodeDepth" not in node:
-                issues.append(_err(f"{nid}: scrollRow requires nodeDepth copied from dump (root=1); app default depth 1 only hits the root"))
-            elif not isinstance(node.get("nodeDepth"), int) or isinstance(node.get("nodeDepth"), bool) or node.get("nodeDepth") < 1:
-                issues.append(_err(f"{nid}.nodeDepth must be integer >= 1 for scrollRow"))
+                issues.append(_warn(f"{nid}: nodeDepth omitted; native scrollRow default depth is 1"))
+            elif not isinstance(node.get("nodeDepth"), int) or isinstance(node.get("nodeDepth"), bool) or node.get("nodeDepth") < 0:
+                issues.append(_err(f"{nid}.nodeDepth must be integer >= 0 for scrollRow"))
             if "nodeIndex" in node and (not isinstance(node.get("nodeIndex"), int) or isinstance(node.get("nodeIndex"), bool) or node["nodeIndex"] < 0):
                 issues.append(_err(f"{nid}.nodeIndex must be integer >= 0 for scrollRow; 0 means the first match"))
             if node.get("scrollType") not in (None, "row", "page"):
@@ -1890,8 +1825,8 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}: scrollType=page must not write varId"))
             if "row" in node and (not isinstance(node.get("row"), int) or isinstance(node.get("row"), bool) or node["row"] < 0):
                 issues.append(_err(f"{nid}.row must be integer >= 0"))
-            if "scrollInterval" in node and (not isinstance(node.get("scrollInterval"), int) or node["scrollInterval"] < 1):
-                issues.append(_err(f"{nid}.scrollInterval must be integer >= 1"))
+            if "scrollInterval" in node and (not isinstance(node.get("scrollInterval"), int) or isinstance(node.get("scrollInterval"), bool)):
+                issues.append(_err(f"{nid}.scrollInterval must be integer"))
         elif action_type == "openWeb":
             has_var = _is_var_id(node.get("varId"))
             has_url = isinstance(node.get("url"), str) and bool(str(node.get("url")).strip())
@@ -1928,12 +1863,12 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             ):
                 issues.append(_err(f"{nid}.percent must be integer 0~100"))
         elif action_type == "vibrate":
-            if "durationMs" in node and (not _is_number(node["durationMs"]) or not (50 <= node["durationMs"] <= 30_000)):
-                issues.append(_err(f"{nid}.durationMs must be 50~30000 (runtime coerces outside this range)"))
-            if "count" in node and (not isinstance(node.get("count"), int) or not (1 <= node["count"] <= 100)):
-                issues.append(_err(f"{nid}.count must be integer 1~100"))
-            if "intervalMs" in node and (not _is_number(node["intervalMs"]) or not (1 <= node["intervalMs"] <= 60_000)):
-                issues.append(_err(f"{nid}.intervalMs must be 1~60000"))
+            if "durationMs" in node and not _is_number(node["durationMs"]):
+                issues.append(_err(f"{nid}.durationMs must be number"))
+            if "count" in node and (not isinstance(node.get("count"), int) or isinstance(node.get("count"), bool)):
+                issues.append(_err(f"{nid}.count must be integer"))
+            if "intervalMs" in node and not _is_number(node["intervalMs"]):
+                issues.append(_err(f"{nid}.intervalMs must be number"))
         elif action_type == "variable":
             var_id = node.get("varId")
             var_type = declared_vars.get(var_id) if isinstance(var_id, str) else None
@@ -2083,26 +2018,25 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                     declared_names=declared_var_names,
                 )
                 _require_str(node, "nodeClass", nid, issues)
-                node_id = _require_str(node, "nodeId", nid, issues)
-                if node_id is None:
-                    issues.append(_err(f"{nid}: extract mode=node requires nodeId from dump; engine cannot match nodeText/nodeDesc"))
+                if not isinstance(node.get("nodeId"), str) or not str(node.get("nodeId")).strip():
+                    issues.append(_warn(f"{nid}: extract mode=node has empty nodeId; native editor only requires package and class"))
                 if "nodeDepth" not in node:
-                    issues.append(_err(f"{nid}: extract mode=node requires nodeDepth from dump (root=1)"))
+                    issues.append(_warn(f"{nid}: nodeDepth omitted; native extract node editor allows empty depth"))
                 elif "nodeDepth" in node:
                     depth = node.get("nodeDepth")
                     if isinstance(depth, int) and not isinstance(depth, bool):
-                        if depth < 1:
-                            issues.append(_err(f"{nid}.nodeDepth must be >= 1 (root is 1)"))
+                        if depth < 0:
+                            issues.append(_err(f"{nid}.nodeDepth must be >= 0"))
                     elif isinstance(depth, str) and NODE_DEPTH_RE.match(depth.strip()):
                         raw = depth.strip()
                         if "-" in raw:
                             start_s, end_s = raw.split("-", 1)
                             if int(start_s) > int(end_s):
-                                issues.append(_err(f"{nid}.nodeDepth range start must be <= end"))
+                                issues.append(_warn(f"{nid}.nodeDepth range start > end; native node editor only checks format"))
                     elif _has_var_interp(depth):
                         _check_var_interp(depth, f"{nid}.nodeDepth", declared_var_names, issues)
                     else:
-                        issues.append(_err(f"{nid}.nodeDepth must be int >= 1 or range string like 10-15"))
+                        issues.append(_err(f"{nid}.nodeDepth must be int >= 0 or range string like 10-15"))
                 if "nodeIndex" in node:
                     _check_match_index(
                         node.get("nodeIndex"),
@@ -2127,8 +2061,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 )
             if "contentType" in node and node.get("contentType") not in ("json", "form"):
                 issues.append(_err(f"{nid}.contentType must be json|form"))
-            if "timeoutMs" in node and (not _is_number(node["timeoutMs"]) or not (1 <= node["timeoutMs"] <= 60_000)):
-                issues.append(_err(f"{nid}.timeoutMs must be 1~60000"))
+            if "timeoutMs" in node and (
+                not _is_number(node["timeoutMs"]) or node["timeoutMs"] < 0 or node["timeoutMs"] > MAX_HTTP_TIMEOUT_MS
+            ):
+                issues.append(_err(f"{nid}.timeoutMs must be number 0~{MAX_HTTP_TIMEOUT_MS}"))
             for map_key in ("headers", "params"):
                 if map_key in node:
                     mapping = node.get(map_key)
@@ -2145,10 +2081,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
                 issues.append(_err(f"{nid}: script requires code or scriptPath"))
             if code and path:
                 issues.append(_err(f"{nid}: script use code OR scriptPath, not both"))
-            if isinstance(code, str) and len(code) > 20_000:
-                issues.append(_err(f"{nid}.code must be <= 20000 characters"))
-            if "timeoutMs" in node and (not _is_number(node["timeoutMs"]) or not (1 <= node["timeoutMs"] <= 60_000)):
-                issues.append(_err(f"{nid}.timeoutMs must be 1~60000"))
+            if isinstance(code, str) and len(code) > MAX_SCRIPT_CHARS:
+                issues.append(_err(f"{nid}.code must be <= {MAX_SCRIPT_CHARS} characters"))
+            if "timeoutMs" in node and (not _is_number(node["timeoutMs"]) or node["timeoutMs"] < 1):
+                issues.append(_err(f"{nid}.timeoutMs must be number >= 1"))
             if path:
                 if not isinstance(path, str) or not FILE_PATH_RE.match(path) or ".." in path:
                     issues.append(_err(f"{nid}.scriptPath must be files/..."))
@@ -2205,8 +2141,6 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             continue
         if path.name not in allowed_roots:
             issues.append(_warn(f"extra bundle entry will not be packed: {path.name}"))
-    _check_pack_limits(bundle, issues)
-
     needs_dump = False
 
     def mark_dump(node: dict[str, Any]) -> None:
@@ -2483,9 +2417,14 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     display: dict[str, Any] | None = None
     if args.width and args.height:
-        if args.width < 1 or args.height < 1 or args.width > MAX_RESOLUTION_WIDTH or args.height > MAX_RESOLUTION_HEIGHT:
+        if (
+            args.width < 1
+            or args.height < 1
+            or args.width > MAX_RESOLUTION_WIDTH
+            or args.height > MAX_RESOLUTION_HEIGHT
+        ):
             _print_issues([_err(
-                f"resolution width must be 1..{MAX_RESOLUTION_WIDTH} and height must be 1..{MAX_RESOLUTION_HEIGHT}"
+                f"resolution width/height must be 1..{MAX_RESOLUTION_WIDTH}"
             )])
             return 1
         display = {
@@ -2587,6 +2526,167 @@ def resolve_pack_output(bundle: Path, output: str | None) -> Path:
     return (bundle.parent / default_pack_filename(task_name, bundle.name or "task_bundle")).resolve()
 
 
+def _setdefault(node: dict[str, Any], key: str, value: Any) -> None:
+    if key not in node:
+        node[key] = value
+
+
+def _fill_retry_defaults(node: dict[str, Any], *, duration: bool = True) -> None:
+    _setdefault(node, "checkCount", DEFAULT_CHECK_COUNT)
+    _setdefault(node, "checkIntervalMs", DEFAULT_CHECK_INTERVAL_MS)
+    if duration:
+        _setdefault(node, "duration", DEFAULT_CLICK_DURATION_MS)
+
+
+def _fill_when_item_defaults(item: dict[str, Any]) -> None:
+    kind = item.get("type")
+    if kind == "image":
+        _setdefault(item, "threshold", DEFAULT_IMAGE_THRESHOLD)
+        _setdefault(item, "matchIndex", 0)
+    elif kind == "text":
+        _setdefault(item, "matchIndex", 0)
+        _setdefault(item, "matchMode", "contains")
+        if "varId" not in item:
+            _setdefault(item, "source", "ocr")
+    elif kind == "color":
+        _setdefault(item, "threshold", DEFAULT_CONDITION_COLOR_THRESHOLD)
+    elif kind == "node":
+        _setdefault(item, "nodeIndex", 1)
+        if item.get("nodeText"):
+            _setdefault(item, "textMatch", "exact")
+    _fill_retry_defaults(item, duration=False)
+
+
+def _fill_action_defaults(node: dict[str, Any]) -> None:
+    _setdefault(node, "delayMs", 0)
+    action_type = node.get("actionType")
+    if action_type == "click":
+        _setdefault(node, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif action_type == "clickContinue":
+        _setdefault(node, "intervalMs", DEFAULT_CLICK_INTERVAL_MS)
+        _setdefault(node, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif action_type == "clickArea":
+        _setdefault(node, "intervalMs", DEFAULT_CLICK_INTERVAL_MS)
+        _setdefault(node, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif action_type == "clickAreaRandom":
+        _setdefault(node, "intervalMs", DEFAULT_CLICK_INTERVAL_MS)
+        _setdefault(node, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif action_type == "swipe":
+        _setdefault(node, "duration", DEFAULT_SWIPE_DURATION_MS)
+        _setdefault(node, "startHoldMs", 0)
+        _setdefault(node, "endHoldMs", 0)
+    elif action_type == "gesture":
+        _setdefault(node, "duration", 400)
+        _setdefault(node, "reverse", False)
+    elif action_type == "gestureMulti":
+        fingers = node.get("fingers")
+        if isinstance(fingers, list):
+            for finger in fingers:
+                if isinstance(finger, dict):
+                    _fill_finger_defaults(finger)
+    elif action_type == "clickImage":
+        _setdefault(node, "threshold", DEFAULT_IMAGE_THRESHOLD)
+        _fill_retry_defaults(node)
+    elif action_type == "clickText":
+        _setdefault(node, "matchIndex", 1)
+        _setdefault(node, "matchMode", "contains")
+        if "varId" not in node:
+            _setdefault(node, "source", "ocr")
+        _fill_retry_defaults(node)
+    elif action_type == "clickColor":
+        _setdefault(node, "threshold", DEFAULT_CLICK_COLOR_THRESHOLD)
+        _fill_retry_defaults(node)
+    elif action_type == "clickNode":
+        _setdefault(node, "nodeIndex", 1)
+        _setdefault(node, "clickMode", "gesture")
+        if node.get("nodeText"):
+            _setdefault(node, "textMatch", "exact")
+        _fill_retry_defaults(node)
+    elif action_type == "scrollRow":
+        _setdefault(node, "nodeIndex", 0)
+        _setdefault(node, "scrollType", "row")
+        _setdefault(node, "direction", "down")
+        _setdefault(node, "scrollInterval", 1)
+    elif action_type == "inputText":
+        _setdefault(node, "replace", True)
+    elif action_type == "toast":
+        _setdefault(node, "waitFinish", False)
+    elif action_type == "vibrate":
+        _setdefault(node, "durationMs", DEFAULT_VIBRATE_DURATION_MS)
+        _setdefault(node, "count", DEFAULT_VIBRATE_COUNT)
+        _setdefault(node, "intervalMs", DEFAULT_VIBRATE_INTERVAL_MS)
+    elif action_type == "http":
+        _setdefault(node, "timeoutMs", 0)
+        if str(node.get("method") or "").lower() == "post":
+            _setdefault(node, "contentType", "json")
+    elif action_type == "script":
+        _setdefault(node, "timeoutMs", DEFAULT_SCRIPT_TIMEOUT_MS)
+    when = node.get("when")
+    if isinstance(when, dict):
+        _setdefault(when, "match", "all")
+        items = when.get("items")
+        if isinstance(items, list):
+            for item in items:
+                if isinstance(item, dict):
+                    _fill_when_item_defaults(item)
+
+
+def _fill_finger_defaults(finger: dict[str, Any]) -> None:
+    kind = finger.get("type")
+    _setdefault(finger, "delayMs", 0)
+    if kind == "click":
+        _setdefault(finger, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif kind == "swipe":
+        _setdefault(finger, "duration", DEFAULT_SWIPE_DURATION_MS)
+    elif kind == "clickContinue":
+        _setdefault(finger, "intervalMs", DEFAULT_CLICK_INTERVAL_MS)
+        _setdefault(finger, "duration", DEFAULT_CLICK_DURATION_MS)
+    elif kind == "gesture":
+        _setdefault(finger, "reverse", False)
+
+
+def _fill_item_defaults(node: Any) -> None:
+    if not isinstance(node, dict):
+        return
+    if node.get("itemType") == "group" or (
+        isinstance(node.get("actions"), list) and node.get("actionType") is None
+    ):
+        _setdefault(node, "delayMs", 0)
+        when = node.get("when")
+        if isinstance(when, dict):
+            _setdefault(when, "match", "all")
+            items = when.get("items")
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        _fill_when_item_defaults(item)
+        for child in node.get("actions") or []:
+            _fill_item_defaults(child)
+        return
+    _fill_action_defaults(node)
+
+
+def fill_app_defaults(script: dict[str, Any]) -> dict[str, Any]:
+    """Write App defaults for omitted mapping fields. User-specified values stay."""
+    _setdefault(script, "launchType", "immediate")
+    items = script.get("items")
+    if isinstance(items, list):
+        for item in items:
+            _fill_item_defaults(item)
+    return script
+
+
+def apply_bundle_defaults(bundle: Path) -> None:
+    script_path = bundle / "script.json"
+    if not script_path.is_file():
+        return
+    script = json.loads(script_path.read_text(encoding="utf-8"))
+    if not isinstance(script, dict):
+        return
+    fill_app_defaults(script)
+    script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def cmd_pack(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle).resolve()
     issues = validate_bundle(bundle)
@@ -2596,6 +2696,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
     if errors and not args.force:
         print("refusing to pack; use --force to override", file=sys.stderr)
         return 1
+    apply_bundle_defaults(bundle)
     out = resolve_pack_output(bundle, args.output)
     if out.suffix.lower() != ".zip":
         _print_issues([_err(f"pack output must end with .zip: {out}")])

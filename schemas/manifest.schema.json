@@ -23,7 +23,7 @@
       "required": ["width", "height"],
       "additionalProperties": false,
       "properties": {
-        "width": { "type": "integer", "minimum": 1, "maximum": 20000 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 9999 },
         "height": { "type": "integer", "minimum": 1, "maximum": 9999 }
       }
     },

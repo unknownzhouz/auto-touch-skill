@@ -17,7 +17,7 @@
 | `textGroup` | 与 `text` / `varId` 三选一 | 已在 `script.textGroups` 声明的 `tg_*` |
 | `varId` | 与 `text` / `textGroup` 三选一 | 已声明的 `text` `number` `textArray` `numberArray`。导入后走变量输入，不再插值 |
 | `arrayIndex` / `arrayIndexVar` | 数组时 | 取第几个元素。二者只写一种。省略 `arrayIndex` 按 `1` |
-| `replace` | 否 | 默认覆盖；`false` 追加 |
+| `replace` | 否 | 用户没写时写入 `true` 覆盖；`false` 追加 |
 
 ## key
 
@@ -28,14 +28,14 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `text` | 是 | 提示文案；可写 `@{变量名}` |
-| `durationMs` | 否 | 显示时长 |
-| `waitFinish` | 否 | 等提示消失再继续 |
+| `durationMs` | 否 | 显示时长。不写则走系统短/长提示 |
+| `waitFinish` | 否 | 等提示消失再继续。用户没写时写入 `false` |
 
 ## openWeb
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `url` | 与 `varId` 二选一 | 必须以 `http://` 或 `https://` 开头。这里不会替换 `@{变量名}` |
+| `url` | 与 `varId` 二选一 | 不能为空。这里不会替换 `@{变量名}` |
 | `varId` | 与 `url` 二选一 | 已声明的 `text` 或数组变量。数组时再写 `arrayIndex` 或 `arrayIndexVar`。导入后按变量打开网页 |
 
 ## openWeMiniApp
@@ -56,6 +56,6 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `durationMs` | 否 | `50 ~ 30000` |
-| `count` | 否 | `1 ~ 100` |
-| `intervalMs` | 否 | `1 ~ 60000` |
+| `durationMs` | 否 | 用户没写时写入 App 默认 `1000`；运行时会夹到设备常用范围 |
+| `count` | 否 | 用户没写时写入 `1` |
+| `intervalMs` | 否 | 用户没写时写入 `100` |

@@ -41,7 +41,7 @@
 | `loop` | `{ "count": 3 }` | `{ "min": 2, "max": 5 }` | `{ "varId": "var_times" }`，整数 number |
 | `matchIndex` / `nodeIndex` | 整数 | 无 | `"var_idx"`，整数 number |
 | `inputText` | `text` | 无；文本组用 `textGroup` | `varId`，`text` `number` 或数组 |
-| `clickText` / `when.text` | `text` | 无 | `varId`；仍走 OCR，必须写 `ocrMode`，不要写 `source: node` |
+| `clickText` / `when.text` | `text` | 无 | `varId`；仍走 OCR，建议写 `ocrMode`，省略按默认 `A`，不要写 `source: node` |
 | `openWeb` | `url` | 无 | `varId`，`text` 或数组 |
 | `scrollRow` 且 `scrollType=row` | `row` 目标行 | 无 | `varId`，整数 number。运行时把变量值当当前位置，再按方向加减 `scrollInterval` 后滚动并写回 |
 | `click` / `clickContinue` | `x` + `y` | 无 | `varId`，必须是 `position` |
@@ -82,7 +82,7 @@
 
 ## 文本组
 
-1. 把多条文案写成 `./task_bundle/files/reply_texts.txt`，UTF-8，一行一条。单文件不超过 1MB、5000 行。
+1. 把多条文案写成 `./task_bundle/files/reply_texts.txt`，UTF-8，一行一条。
 2. 顶层声明 `textGroups`，`inputText.textGroup` 引用 `tg_*`。
 3. 需要循环取下一条时，把输入放进 `group`，次数按分组循环页写。
 

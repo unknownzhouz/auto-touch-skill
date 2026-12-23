@@ -25,9 +25,10 @@
 | `searchRegion` / `searchRegionVar` | 否 | `ocr` 时限制区域，二者只写一种。变量必须是 `area` |
 | `arrayIndex` / `arrayIndexVar` | 保存到数组时 | 写入第几个元素。省略按 `1` |
 | `timeFormat` | 否 | 保存到时间变量时的解析格式 |
-| `ocrMode` | `mode=ocr` 时必填 | 仅 `mode=ocr`。必须显式写 `A` `B` `C` `D`。`C` 需要本机已下载模型 C，否则运行会失败 |
+| `ocrMode` | 否 | 仅 `mode=ocr`。省略按原生默认 `A`。建议显式写 `A` `B` `C` `D`。`C` 需要本机已下载模型 C，否则运行会失败 |
 | `text` | `mode=fixed` 必填 | 写入固定文字。这里不会替换 `@{变量名}` |
-| `packageName` `nodeClass` `nodeId` `nodeDepth` | `mode=node` 必填 | 先 dump。引擎只按包名、类名、深度、`nodeId` 提取，不能写 `nodeText` / `nodeDesc` |
+| `packageName` `nodeClass` | `mode=node` 必填 | 原生提取编辑和运行时都要求这两项。先 dump |
+| `nodeId` `nodeDepth` | 建议 | 从 dump 抄。原生提取编辑允许为空。不能写 `nodeText` / `nodeDesc` |
 | `nodeIndex` | 否 | 省略或 `0` 表示第一个；`-1` 最后一个；`≥ 1` 第 N 个。也可写整数 number 变量 `"var_*"` |
 
 ## http
@@ -35,12 +36,12 @@
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `method` | 是 | `get` \| `post` |
-| `url` | 是 | 必须以 `http://` 或 `https://` 开头 |
+| `url` | 是 | 不能为空；可以变量开头 |
 | `headers` / `params` | 否 | 对象；值只能是字符串、数字或布尔 |
 | `body` | 否 | 仅 POST 正文。GET 不能写 `body`，查询参数放 `params` |
 | `contentType` | 否 | `json` \| `form` |
 | `saveTo` | 否 | 把响应正文写入变量 |
-| `timeoutMs` | 否 | `1 ~ 60000` |
+| `timeoutMs` | 否 | 用户没写时写入 `0`，走原生默认；填写时 `1 ~ 50000` |
 
 不要把密钥写进公开 bundle，除非用户明确要求且仅本地使用。
 
@@ -48,9 +49,9 @@
 
 | 字段 | 必填 | 说明 |
 |------|------|------|
-| `code` | 与 `scriptPath` 二选一 | 内联脚本，不超过 20000 字 |
-| `scriptPath` | 与 `code` 二选一 | `files/xxx.js`；文件内容不超过 20000 字 |
-| `timeoutMs` | 否 | 默认约 30000，上限 60000 |
+| `code` | 与 `scriptPath` 二选一 | 内联脚本，不超过 32KB |
+| `scriptPath` | 与 `code` 二选一 | `files/xxx.js`；文件内容不超过 32KB |
+| `timeoutMs` | 否 | 用户没写时写入 App 默认 `30000`，须 `>= 1` |
 
 脚本按变量名读写：`auto.getVar("标题")`、`auto.setVar("标题", "ok")`。名字必须是本包声明的 `name`。日志用 `auto.log(...)`。
 复杂逻辑优先可视化节点；不要用 script 绕过 closed 动作。

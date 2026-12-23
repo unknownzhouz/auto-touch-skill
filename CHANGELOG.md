@@ -6,8 +6,20 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
-- 区域右下允许贴到分辨率边，满屏可写 `[0,0,width,height]`；点坐标仍须 `x < width`。分辨率高上限改为 `9999`，与 App 任务分辨率编码对齐
-- Region right/bottom may sit on the resolution edge, including full-screen `[0,0,width,height]`; point coordinates still require `x < width`. Height max is now `9999` to match App job resolution encoding
+- 再按原生编辑器核对限制：滑动时长只要求填写；条件列表可空；找色必须有限制区域或指定点；延时可保存任意整数
+- Limits rechecked against native editors: swipe duration only needs to be filled; condition lists may be empty; color match needs a region or a point; delay may be any integer
+- 限制按原生编辑器再核一遍：匹配序号可保存任意整数；找图类按下不再按默认 100 ms 拒绝；节点编辑只强制类名；OCR 省略时按默认模型 A
+- Limits were rechecked against native editors: match index may be any integer; recognition press duration is not rejected against a default 100 ms interval; node editors only require class name; omitted OCR mode falls back to A
+- 用户没指定匹配度、按下时长、检查次数等 App 默认值时，Skill 生成和 `pack` 会写入原生默认值；条件找色默认 `0.85`，点击找色默认 `0.95`，滑动默认 `1000`
+- When the user omits App defaults such as match threshold, press duration, or check count, Skill authoring and `pack` now write the native values. Condition color defaults to `0.85`, click-color to `0.95`, and swipe duration to `1000`
+- Skill 写作仍要求手势至少 2 点等可运行约束；App 导入改为只要能落成原生任务就收下，运行失败的值只 warning。空区域、空文本、模型 C、越界坐标导出也不再被导入闸门改写
+- Skill authoring still requires runnable values such as at least 2 gesture points; App import now accepts any bundle that can become a native job, and only warns on values that fail at runtime. Empty regions, empty text, OCR mode C, and out-of-bounds coordinates are kept instead of being rewritten at import
+- 导入与 Skill 校验按原生编辑器对齐：点坐标允许 `x = width`，相似度允许 `1.0`，按下可等于间隔，HTTP 超时按 `1 ~ 50000`，并支持多层分组与空任务往返
+- Import and Skill validation now follow native editors: point coordinates may equal `width`, threshold may be `1.0`, press duration may equal the interval, HTTP timeout follows `1 ~ 50000`, and nested or empty groups can round-trip
+- 导入校验只保留 App 引擎和编码真正卡住的限制，去掉节点数、循环、检查次数、图片大小、脚本 20000 字等额外上限，避免原生任务往返导入失败
+- Import validation now keeps only limits the App engine and resolution encoding actually enforce, and drops extra caps such as node count, loop count, check count, image size, and 20000-character scripts so native jobs can round-trip
+- 区域右下允许贴到分辨率边，满屏可写 `[0,0,width,height]`。分辨率宽高上限都是 `9999`，与 App 任务分辨率编辑对齐
+- Region right/bottom may sit on the resolution edge, including full-screen `[0,0,width,height]`. Width and height max are both `9999` to match the App resolution editor
 - 任务包页增加共享文件夹：导入导出可走固定目录，方便和 Agent 共用 zip
 - Task bundle page adds a shared folder so import and export can reuse one directory with the Agent
 - 公开协议增加 `taskId`：新建为 `0`，App 导出时带回本机任务 id；再导入时非 0 且本机仍有该任务则先询问再覆盖原任务

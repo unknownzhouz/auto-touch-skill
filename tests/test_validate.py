@@ -256,16 +256,15 @@ class ValidateNegativeTest(unittest.TestCase):
         fail = self._assert_fail()
         self.assertTrue("invalid var id" in fail or "does not match pattern" in fail)
 
-        data = self._group_script({"count": 10001})
+        data = self._group_script({"count": 0})
         self._use_protocol_11(data)
-        fail = self._assert_fail()
-        self.assertTrue("10000" in fail)
+        self._assert_fail()
 
         data = self._group_script({"min": 2})
         self._use_protocol_11(data)
         self._assert_fail()
 
-    def test_reject_nested_group(self) -> None:
+    def test_nested_group_is_allowed(self) -> None:
         data = self._script()
         data["items"] = [
             {
@@ -282,17 +281,54 @@ class ValidateNegativeTest(unittest.TestCase):
                 ],
             }
         ]
-        self._write_script(data)
-        self.assertIn("nested group", self._assert_fail())
+        self._use_protocol_11(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_missing_image(self) -> None:
         shutil.copytree(EXAMPLES / "click-image-template", self.bundle, dirs_exist_ok=True)
         (self.bundle / "images" / "act_target.png").unlink()
         self.assertIn("missing image file", self._assert_fail())
 
-    def test_reject_coord_equals_width(self) -> None:
+    def test_empty_when_items_is_allowed(self) -> None:
+        data = self._script()
+        data["items"][1]["when"] = {"match": "all", "items": []}
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_negative_delay_is_allowed(self) -> None:
+        data = self._script()
+        data["items"][1]["delayMs"] = -1
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_swipe_duration_zero_is_allowed(self) -> None:
+        shutil.copytree(EXAMPLES / "group-loop-swipe", self.bundle, dirs_exist_ok=True)
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        data["items"][1]["actions"][0]["duration"] = 0
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_click_color_without_region_or_point(self) -> None:
+        shutil.copytree(EXAMPLES / "click-color", self.bundle, dirs_exist_ok=True)
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        data["items"][0].pop("searchRegion", None)
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.assertIn("requires searchRegion", self._assert_fail())
+
+    def test_coord_equals_width_is_allowed(self) -> None:
         data = self._script()
         data["items"][1]["x"] = 1080
+        self._write_script(data)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_reject_coord_beyond_width(self) -> None:
+        data = self._script()
+        data["items"][1]["x"] = 1081
         self._write_script(data)
         self.assertIn("out of resolution", self._assert_fail())
 
@@ -313,13 +349,13 @@ class ValidateNegativeTest(unittest.TestCase):
             "y": 20,
             "clickCount": 3,
             "intervalMs": 80,
-            "duration": 80,
+            "duration": 81,
         }
         self._write_script(data)
         manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
         manifest["protocolVersion"] = "1.1"
         (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        self.assertIn("duration must be < intervalMs", self._assert_fail())
+        self.assertIn("duration must be <= intervalMs", self._assert_fail())
 
     def test_reject_click_area_missing_step(self) -> None:
         data = self._script()
@@ -332,18 +368,19 @@ class ValidateNegativeTest(unittest.TestCase):
         self._use_protocol_11(data)
         self.assertIn("requires stepX", self._assert_fail())
 
-    def test_reject_vibrate_count_over_max(self) -> None:
+    def test_vibrate_count_zero_is_allowed(self) -> None:
         data = self._script()
         data["items"][1] = {
             "itemType": "action",
             "id": "act_tap",
             "actionType": "vibrate",
-            "count": 200,
+            "count": 0,
         }
         self._use_protocol_11(data)
-        self.assertIn("1~100", self._assert_fail())
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_reject_http_url_without_scheme(self) -> None:
+    def test_http_url_without_scheme_is_allowed(self) -> None:
         data = self._script()
         data["items"][1] = {
             "itemType": "action",
@@ -353,7 +390,8 @@ class ValidateNegativeTest(unittest.TestCase):
             "url": "example.com/api",
         }
         self._use_protocol_11(data)
-        self.assertIn("http://", self._assert_fail())
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_protocol_10(self) -> None:
         data = self._script()
@@ -369,7 +407,7 @@ class ValidateNegativeTest(unittest.TestCase):
         (self.bundle / "images" / "act_target.png").write_bytes(b"not-a-png")
         self.assertIn("not a valid png", self._assert_fail())
 
-    def test_reject_interval_over_max(self) -> None:
+    def test_reject_interval_not_positive(self) -> None:
         data = self._script()
         data["protocolVersion"] = "1.1"
         data["items"][1] = {
@@ -379,14 +417,14 @@ class ValidateNegativeTest(unittest.TestCase):
             "x": 10,
             "y": 20,
             "clickCount": 2,
-            "intervalMs": 70000,
+            "intervalMs": 0,
             "duration": 80,
         }
         self._write_script(data)
         manifest = json.loads((self.bundle / "manifest.json").read_text(encoding="utf-8"))
         manifest["protocolVersion"] = "1.1"
         (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        self.assertIn("intervalMs must be <=", self._assert_fail())
+        self.assertIn("intervalMs must be number >= 1", self._assert_fail())
 
     def test_reject_task_name_slash(self) -> None:
         data = self._script()
@@ -404,12 +442,13 @@ class ValidateNegativeTest(unittest.TestCase):
         (self.bundle / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         self.assertIn("JSON number", self._assert_fail())
 
-    def test_reject_retry_duration_ge_default_interval(self) -> None:
+    def test_click_image_duration_over_default_interval_is_allowed(self) -> None:
         shutil.copytree(EXAMPLES / "click-image-template", self.bundle, dirs_exist_ok=True)
         data = self._script()
         data["items"][0]["duration"] = 120
         self._write_script(data)
-        self.assertIn("duration must be < intervalMs", self._assert_fail())
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_gesture_total_duration(self) -> None:
         data = self._script()
@@ -807,11 +846,12 @@ class ValidateClickNodeTest(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0, proc.stdout)
         return proc.stdout
 
-    def test_reject_missing_package(self) -> None:
+    def test_missing_package_is_allowed(self) -> None:
         data, node = self._node()
         del node["packageName"]
         self._write(data)
-        self.assertIn("packageName required", self._fail())
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_missing_class(self) -> None:
         data, node = self._node()
@@ -819,14 +859,12 @@ class ValidateClickNodeTest(unittest.TestCase):
         self._write(data)
         self.assertIn("nodeClass required", self._fail())
 
-    def test_reject_missing_depth(self) -> None:
+    def test_missing_depth_is_allowed(self) -> None:
         data, node = self._node()
         del node["nodeDepth"]
         self._write(data)
-        out = self._fail()
-        self.assertIn("nodeDepth", out)
-        self.assertIn("NODE_DEPTH", out)
-        self.assertIn("02-vision-actions.md", out)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_text_only_without_pkg_class(self) -> None:
         data, node = self._node()
@@ -836,16 +874,16 @@ class ValidateClickNodeTest(unittest.TestCase):
         node["nodeText"] = "登录"
         self._write(data)
         out = self._fail()
-        self.assertIn("packageName required", out)
         self.assertIn("nodeClass required", out)
 
-    def test_reject_pkg_class_only(self) -> None:
+    def test_pkg_class_only_is_allowed(self) -> None:
         data, node = self._node()
         node.pop("nodeText", None)
         node.pop("nodeId", None)
         node.pop("nodeDesc", None)
         self._write(data)
-        self.assertIn("too broad", self._fail())
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_missing_text_group_file(self) -> None:
         shutil.copytree(EXAMPLES / "data-vars", self.bundle, dirs_exist_ok=True)
@@ -882,21 +920,20 @@ class ValidateActionAdaptTest(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0, proc.stdout)
         return proc.stdout
 
-    def test_reject_extract_without_node_id(self) -> None:
+    def test_extract_without_node_id_is_allowed(self) -> None:
         shutil.copytree(EXAMPLES / "extract-node", self.bundle)
         data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
         data["items"][0].pop("nodeId")
-        data["items"][0]["nodeText"] = "登录"
         (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        out = self._fail()
-        self.assertTrue("unknown fields" in out or "nodeId" in out)
+        proc = run_tool("validate", str(self.bundle))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_scroll_row_range_depth(self) -> None:
         shutil.copytree(EXAMPLES / "scroll-row", self.bundle)
         data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
         data["items"][0]["nodeDepth"] = "2-4"
         (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        self.assertIn("integer >= 1 for scrollRow", self._fail())
+        self.assertIn("nodeDepth", self._fail())
 
     def test_reject_scroll_row_negative_index(self) -> None:
         shutil.copytree(EXAMPLES / "scroll-row", self.bundle)
@@ -990,7 +1027,17 @@ class ToolingTest(unittest.TestCase):
             proc = run_tool("validate", str(bundle))
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_reject_when_image_last_index(self) -> None:
+    def test_match_index_below_minus_one_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-text", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0]["matchIndex"] = -2
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_when_image_last_index_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"
             shutil.copytree(EXAMPLES / "click-image-template", bundle)
@@ -1007,8 +1054,7 @@ class ToolingTest(unittest.TestCase):
             }
             (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             proc = run_tool("validate", str(bundle))
-            self.assertNotEqual(proc.returncode, 0, proc.stdout)
-            self.assertIn("when.image matchIndex cannot be -1", proc.stdout)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_when_color_match_index(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1059,7 +1105,7 @@ class ToolingTest(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0, proc.stdout)
             self.assertIn("ocrMode", proc.stdout)
 
-    def test_reject_missing_ocr_mode_on_ocr_path(self) -> None:
+    def test_missing_ocr_mode_on_ocr_path_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"
             shutil.copytree(EXAMPLES / "click-text", bundle)
@@ -1067,8 +1113,7 @@ class ToolingTest(unittest.TestCase):
             data["items"][0].pop("ocrMode", None)
             (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             proc = run_tool("validate", str(bundle))
-            self.assertNotEqual(proc.returncode, 0, proc.stdout)
-            self.assertIn("ocrMode", proc.stdout)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"
@@ -1077,8 +1122,7 @@ class ToolingTest(unittest.TestCase):
             data["items"][0]["when"]["items"][0].pop("ocrMode", None)
             (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             proc = run_tool("validate", str(bundle))
-            self.assertNotEqual(proc.returncode, 0, proc.stdout)
-            self.assertIn("ocrMode required", proc.stdout)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"
@@ -1087,8 +1131,7 @@ class ToolingTest(unittest.TestCase):
             data["items"][0].pop("ocrMode", None)
             (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             proc = run_tool("validate", str(bundle))
-            self.assertNotEqual(proc.returncode, 0, proc.stdout)
-            self.assertIn("ocrMode", proc.stdout)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_reject_ocr_mode_on_node_text(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1102,7 +1145,7 @@ class ToolingTest(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0, proc.stdout)
             self.assertIn("ocrMode only allowed", proc.stdout)
 
-    def test_reject_when_check_count_zero(self) -> None:
+    def test_when_check_count_zero_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle"
             shutil.copytree(EXAMPLES / "when-check", bundle)
@@ -1110,8 +1153,7 @@ class ToolingTest(unittest.TestCase):
             data["items"][0]["when"]["items"][0]["checkCount"] = 0
             (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             proc = run_tool("validate", str(bundle))
-            self.assertNotEqual(proc.returncode, 0, proc.stdout)
-            self.assertIn("checkCount", proc.stdout)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_full_screen_region_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1159,6 +1201,63 @@ class ToolingTest(unittest.TestCase):
             script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
             ids = [item["id"] for item in script["items"]]
             self.assertEqual(ids, ["act_tap"])
+
+    def test_pack_fills_app_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-image-template", bundle)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["items"][0].pop("threshold", None)
+            data["items"][0].pop("delayMs", None)
+            data["items"].append(
+                {
+                    "itemType": "action",
+                    "id": "act_color_cond",
+                    "actionType": "empty",
+                    "when": {
+                        "items": [
+                            {"type": "color", "color": "#22AA66", "searchRegion": [0, 0, 1080, 2400]},
+                        ]
+                    },
+                }
+            )
+            data["items"].append(
+                {
+                    "itemType": "action",
+                    "id": "act_click_color",
+                    "actionType": "clickColor",
+                    "color": "#22AA66",
+                    "searchRegion": [0, 0, 1080, 2400],
+                }
+            )
+            data["items"].append(
+                {
+                    "itemType": "action",
+                    "id": "act_swipe",
+                    "actionType": "swipe",
+                    "startX": 10,
+                    "startY": 20,
+                    "endX": 30,
+                    "endY": 40,
+                }
+            )
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            out = Path(tmp) / "filled.zip"
+            packed = run_tool("pack", str(bundle), "-o", str(out))
+            self.assertEqual(packed.returncode, 0, packed.stdout + packed.stderr)
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            image = script["items"][0]
+            self.assertEqual(image["threshold"], 0.85)
+            self.assertEqual(image["delayMs"], 0)
+            self.assertEqual(image["checkCount"], 1)
+            self.assertEqual(image["checkIntervalMs"], 500)
+            self.assertEqual(image["duration"], 80)
+            cond = script["items"][1]["when"]
+            self.assertEqual(cond["match"], "all")
+            self.assertEqual(cond["items"][0]["threshold"], 0.85)
+            self.assertEqual(script["items"][2]["threshold"], 0.95)
+            self.assertEqual(script["items"][3]["duration"], 1000)
+            self.assertTrue(out.is_file())
 
 
 if __name__ == "__main__":
