@@ -6,6 +6,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 用户文档去掉 `taskId`、协议版本、草稿内部文件名等内部说法，改用导入后能看到、能操作的说明
+- User docs drop internal terms such as `taskId`, protocol version, and draft filenames, and describe what users can see and do after import
 - 写明任务启动类型：先打开应用或从桌面开始用 `homeFirst`（App「从Home启动」），从当前界面开始用 `immediate`（App「自行选择」）
 - Document launch type: use `homeFirst` (App 「从Home启动」) when the job opens an app or should start from the home screen, and `immediate` (App 「自行选择」) when it should start from the current screen
 - README 示例改为可自动换行的段落，并写明打开计算器也是任务动作，同时补上条件清除、分组点击、点等号和核对结果 46

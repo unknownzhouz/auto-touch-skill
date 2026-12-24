@@ -2,11 +2,11 @@
 
 # AutoTouch Skill (AI task bundles)
 
-This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The Agent uses adb on the computer to capture the current page of an Android phone or emulator you authorize, writes a task bundle in the public protocol, and packs a zip. The companion Android App is [**自动按键点击**](https://www.pgyer.com/693UZx), called **the App** below. You can also install it from an app store.
+This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The Agent uses adb on the computer to capture the current page of an Android phone or emulator you authorize, writes a task bundle, and packs a zip. The companion Android App is [**自动按键点击**](https://www.pgyer.com/693UZx), called **the App** below. You can also install it from an app store.
 
 This Skill **only generates the task bundle on the computer**. You copy the zip to the phone and import it in the App; only then does it become a runnable job. Taps and input on the phone are performed by the App. After you edit a job in the App, you can export a zip and bring it back to the Agent on the computer.
 
-Current Skill version: **1.0.0**. Protocol: **1.1**. Repository: [https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill). License: [MIT](LICENSE).
+Current Skill version: **1.0.0**. Repository: [https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill). License: [MIT](LICENSE).
 
 ## Contents
 
@@ -33,7 +33,7 @@ This Skill turns “have the phone do this automatically” into a task bundle t
 It can:
 
 - Connect from the computer to an Android phone or emulator you authorize, then capture the current screenshot and control information
-- Write a task bundle in the public protocol, validate it, and pack a zip
+- Write a task bundle, validate it, and pack a zip
 - After you copy the zip to the phone, you import it in the App from the bottom **工具 → 任务包** and get a runnable job
 - Read a task-bundle zip exported from the App, apply your new edits, and pack a new zip
 
@@ -42,7 +42,7 @@ You need:
 1. This Skill installed in the desktop Agent you use
 2. The [**自动按键点击**](https://www.pgyer.com/693UZx) App on the phone
 
-This repository contains the public protocol, docs, and capture scripts. It does not include the App. Generation happens on the computer. Import and running happen on the phone. Capture reads the current page of a **target app** such as Calculator or Settings, not the 自动按键点击 UI.
+This repository contains the docs and capture scripts. It does not include the App. Generation happens on the computer. Import and running happen on the phone. Capture reads the current page of a **target app** such as Calculator or Settings, not the 自动按键点击 UI.
 
 Use it only on devices you own or are authorized to operate. Sign-in, captchas, payment confirmation, and system permission dialogs stay with you.
 
@@ -70,7 +70,7 @@ For device capture, connect the phone or emulator, open Calculator on its main k
 **On the computer (generate a bundle)**
 
 - Python 3.10 or later
-- A writable work folder for the Agent workspace (`./task_bundle/` and the zip are written here)
+- A writable work folder for the Agent workspace (the draft and the zip are written here)
 - When cropping image templates or sampling color: run `pip install -r requirements.txt` in the Skill directory to install Pillow
 - Device capture: `adb` installed; phone or emulator connected with USB debugging authorized; device on the target app page with the screen on
 
@@ -87,7 +87,7 @@ Without a connected device, you can still draft, edit, validate, and pack from m
 The steps below use “Open Calculator and compute 12+34”. This example uses opening the app, a condition, a group, and taps, then checks the result. Other jobs follow the same path.
 
 1. **State the request.** Name the target app, the start page, what to do, and what counts as success. Example: first open Calculator; if a previous result is already on screen, tap Clear first; put the taps for 12+34 into one group; tap equals to get the result; confirm the screen shows 46. Before capture, open Calculator and leave it on the main keypad.
-2. **Let the Agent generate the bundle.** After you name this Skill, the Agent checks the environment, captures the current page, writes a draft to `./task_bundle/` in the work folder, then validates and packs. This step only writes files on the computer. It does not tap Calculator on the phone.
+2. **Let the Agent generate the bundle.** After you name this Skill, the Agent checks the environment, captures the current page, writes a draft in the work folder, then validates and packs. This step only writes files on the computer. It does not tap Calculator on the phone.
 3. **Get the zip.** The zip is written in the computer work folder by default, with the same name as the task, for example `./计算器计算12加34.zip`.
 4. **Copy to the phone and import.** Copy the zip to the phone, open 自动按键点击, go to the bottom **工具 → 任务包**, tap **选择任务包**, choose **从手机中选择**, select this zip, and import it.
 5. **Review before running.** After import, open the job, follow the App prompts for permissions, then check [Review and tokens](#review-and-tokens) and run it. This example opens Calculator first, so 「从Home启动」 is the better launch type: each run returns to the home screen, then starts the job. If you want to start from the current screen, switch it to 「自行选择」. If a previous result was on screen at the start, it should be cleared first. Calculator should then show `46`.
@@ -112,9 +112,9 @@ The shared folder is in phone storage. For 自动按键点击 the default path i
 
 Import rules:
 
-- If `taskId` in the bundle is `0`, import creates a new job; the same job name still creates another job
-- App export writes the local job id into `taskId`
-- On reimport to the same phone, if `taskId` is not `0` and that job still exists, the App asks whether to overwrite the original job or save as a new job; matching is by job id, not by job name
+- Importing a bundle generated by the Agent for the first time creates a new job; the same job name still creates another job
+- A bundle exported from the App corresponds to the original job on this phone
+- On reimport of that exported bundle to the same phone, if the original job still exists, the App asks whether to overwrite it or save as a new job; matching is by the original job, not by job name
 - Overwrite does not change text groups that other jobs also use; global text/number variables only update the name and default value, and the current running value stays
 - When asking the Agent to edit an existing job, give it the exported zip; do not start an unrelated draft
 
@@ -199,7 +199,7 @@ After install, start a new conversation and confirm the Skill can be selected.
 
 ## Environment check
 
-See [Before you start](#before-you-start). Ask the Agent to run `doctor`. To run it yourself, replace the path with the actual install location, for example:
+See [Before you start](#before-you-start). Ask the Agent to run an environment check. To run it yourself, replace the path with the actual install location, for example:
 
 ```bash
 python3 ~/.agents/skills/auto-touch-skill/scripts/tool.py doctor
@@ -209,20 +209,9 @@ Install whatever the check reports as missing. A model that can only chat, and c
 
 ## What you get
 
-Generation writes to `./task_bundle/` in the current work folder:
+Generation writes to a draft folder in the current work folder. The App imports the zip, not this draft folder. The default filename matches the task name, for example `./计算器计算12加34.zip`. The file is on the computer; you copy it to the phone.
 
-```text
-./task_bundle/
-├── manifest.json
-├── script.json
-├── images/
-├── files/          # optional: text groups, scripts
-└── .capture/       # full-screen captures and control exports; not packed into the zip
-```
-
-The App imports the zip, not this draft directory. The default filename matches the task name, for example `./计算器计算12加34.zip`. The file is on the computer; you copy it to the phone.
-
-The package is a plain zip, not encrypted. `.capture/` may contain screen content; do not publish it.
+The package is a plain zip, not encrypted. Screenshots and control exports from capture may contain screen content. They are not packed into the zip, and should not be published.
 
 When generation finishes, the Agent should tell you what it did, the full zip path, whether validation passed, and what you should review after import.
 
@@ -243,9 +232,9 @@ Calling this Skill uses model tokens. These habits cost more and are more likely
 
 - Using the Skill repository as the work folder
 - Asking the Agent to read a whole page of controls without a keyword
-- Asking the Agent to paste a full control tree, or to reread screenshots, into the conversation
+- Asking the Agent to paste full control information, or to reread screenshots, into the conversation
 
-Screenshots and control exports stay in local `.capture/` by default and are not packed into the zip.
+Screenshots and control exports stay local by default and are not packed into the zip.
 
 ## FAQ
 
@@ -253,7 +242,7 @@ Screenshots and control exports stay in local `.capture/` by default and are not
 |--------------|-------------|
 | The conversation cannot select this Skill | Confirm it was imported or placed in a Skill directory that contains `SKILL.md`; start a new conversation |
 | Python version is too low | Install Python 3.10 or later |
-| `adb not found` | Install Android platform-tools and keep `adb` on `PATH` |
+| adb is not found | Install Android platform-tools and keep `adb` on `PATH` |
 | The phone does not appear, or is unauthorized | Turn on USB debugging and tap Allow on the phone |
 | Multiple devices | Tell the Agent which one to use |
 | Controls cannot be read | Ask the Agent to use text or image matching |
@@ -268,7 +257,7 @@ Screenshots and control exports stay in local `.capture/` by default and are not
 - Screenshots may contain chat, payment, or other sensitive information. Processing stays local by default. Do not publish a task bundle that contains private data.
 - Use it only for automation on devices you authorize. Do not use it to bypass sign-in, captchas, payment, or unauthorized operations.
 - Generated scripts and screenshots belong to you. Follow the terms of any third-party app you automate.
-- This repository contains only the public protocol, docs, and capture scripts. Import and running happen inside the App.
+- This repository contains only the docs and capture scripts. Import and running happen inside the App.
 
 ## Docs
 
