@@ -6,6 +6,16 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 用户文档示例改为「打开计算器计算 12+34」，并改写含糊、职责不清的句子；写明 Skill 只在电脑上生成任务包
+- User-doc examples now use “open Calculator and compute 12+34”, and vague or role-unclear sentences were rewritten; docs now state that the Skill only generates the bundle on the computer
+- 用户文档收紧表述：合并环境与前提、去掉平台赘述和重复往返说明；README.en / usage / SKILL / tool 与 doctor 提示同步
+- User docs use a tighter tone: merged prerequisites, dropped platform tangents and repeated zip round-trip prose; README.en, usage, SKILL, tool, and doctor hints aligned
+- README 改成完整的中文使用说明，并补上英文版；`usage.md` 收成 Agent 追问时的短页
+- README is now a full Chinese usage guide, with an English version; `usage.md` is a short page for Agent follow-up questions
+- README 开头写明配套应用是「自动按键点击」，后文简称 App
+- README now names the companion App as 自动按键点击 once, then calls it the App
+- README 按真实使用改了电脑生成、手机导入运行、底部「工具 → 任务包」、共享目录名和 zip 往返
+- README now matches the real flow: generate on the computer, import and run on the phone, use bottom 工具 → 任务包, the real shared-folder name, and zip round-trip
 - 再按原生编辑器核对限制：滑动时长只要求填写；条件列表可空；找色必须有限制区域或指定点；延时可保存任意整数
 - Limits rechecked against native editors: swipe duration only needs to be filled; condition lists may be empty; color match needs a region or a point; delay may be any integer
 - 限制按原生编辑器再核一遍：匹配序号可保存任意整数；找图类按下不再按默认 100 ms 拒绝；节点编辑只强制类名；OCR 省略时按默认模型 A
