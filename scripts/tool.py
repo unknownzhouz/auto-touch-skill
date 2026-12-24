@@ -2361,7 +2361,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             "ok": python_ok,
             "version": sys.version.split()[0],
             "executable": sys.executable,
-            "hint": "" if python_ok else "需要 Python 3.10+；若 python3 是 3.9，改用 python3.12",
+            "hint": "" if python_ok else "需要 Python 3.10+",
         },
         "pillow": {
             "ok": pillow_ok,

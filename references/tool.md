@@ -25,7 +25,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" doctor --need-device
 python3 "$SKILL_ROOT/scripts/tool.py" devices
 python3 "$SKILL_ROOT/scripts/tool.py" --serial <id> info
 python3 "$SKILL_ROOT/scripts/tool.py" current-app
-python3 "$SKILL_ROOT/scripts/tool.py" packages wechat
+python3 "$SKILL_ROOT/scripts/tool.py" packages calculator
 python3 "$SKILL_ROOT/scripts/tool.py" init ./task_bundle --task-name "每日签到"
 python3 "$SKILL_ROOT/scripts/tool.py" capture -o ./task_bundle/.capture/screen.png
 python3 "$SKILL_ROOT/scripts/tool.py" dump-ui --query "登录" -o ./task_bundle/.capture/nodes.json
@@ -43,7 +43,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle
 不写 `-o` 时，`pack` 在 bundle 的上一级目录写出 `<taskName>.zip`。任务名里的 `\ / : * ? " < > |` 会换成 `_`。需要固定路径时：
 
 ```bash
-python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./微信签到.zip
+python3 "$SKILL_ROOT/scripts/tool.py" pack ./task_bundle -o ./计算器计算12加34.zip
 ```
 
 无设备时初始化：
@@ -107,7 +107,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --append '{"itemType":
 
 | 现象 | 处理 |
 |------|------|
-| `python3` 低于 3.10 | 改用 `python3.12` 等 3.10+ 解释器 |
+| `python3` 低于 3.10 | 安装或选用 Python 3.10+ |
 | `adb not found` | 安装 platform-tools 并加入 PATH |
 | `unauthorized` | 手机上点允许 USB 调试 |
 | `multiple devices` | 子命令前加 `--serial` |

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # AutoTouch Skill 仓
 
-本仓只维护公开 Skill：`SKILL.md`、`README.md`、`CHANGELOG.md`、`references/`、`schemas/`、`scripts/`、`examples/`、`tests/`、`agents/`，以及 GitHub 导入所需的 `.cursor-plugin/`、`.grok-plugin/`。
+本仓只维护公开 Skill：`SKILL.md`、`README.md`、`README.en.md`、`CHANGELOG.md`、`references/`、`schemas/`、`scripts/`、`examples/`、`tests/`、`agents/`，以及 GitHub 导入所需的 `.cursor-plugin/`、`.grok-plugin/`。
 
 - GitHub：https://github.com/unknownzhouz/auto-touch-skill
 - 本地：`/Users/zhouz/Developer/android/auto-touch-skill`
