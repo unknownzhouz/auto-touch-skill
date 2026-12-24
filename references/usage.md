@@ -4,7 +4,7 @@
 
 ## 最短答复
 
-1. 安装见 README「安装」。目录名必须是 `auto-touch-skill`，其中要有 `SKILL.md`。
+1. 安装见 README「安装」。优先用产品内的 GitHub 导入；否则放到用户级 Skill 目录。目录名必须是 `auto-touch-skill`，其中要有 `SKILL.md`。
 2. Agent 打开用户自己的工作文件夹。草稿默认写在 `./task_bundle/`。不要把 Skill 仓库当工作区。
 3. 指定方式：Grok Build / Cursor / Claude Code 用 `/auto-touch-skill`；Codex 用 `$auto-touch-skill` 或 `/skills`。
 4. 真机任务：电脑能通过 `adb` 看到手机或模拟器。设备停在目标应用的目标页，保持亮屏。采集时不必打开自动按键点击；如果 App 悬浮球挡住目标页，先请用户收起。
@@ -29,7 +29,7 @@
 
 | 现象 | 可建议用户做的 |
 |------|----------------|
-| 选不到本 Skill | 确认安装目录和 `SKILL.md`，新开对话后再试 |
+| 选不到本 Skill | 确认已导入或已放到 Skill 目录，且其中有 `SKILL.md`，新开对话后再试 |
 | Python 版本不够 | 安装 Python 3.10 或更高版本 |
 | `adb not found` | 安装 platform-tools，并保证 `adb` 在 PATH |
 | 手机未出现或 `unauthorized` | 打开 USB 调试，重新授权，并确认 `adb devices` 能看到设备 |

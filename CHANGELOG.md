@@ -6,6 +6,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 安装说明改为优先用产品内导入，克隆到用户级目录作为备选；项目级目录只在需要绑定时使用
+- Install docs now prefer in-product import, with cloning into a user-level directory as the fallback; project-level directories are only for tying the Skill to one repository
 - 用户文档示例改为「打开计算器计算 12+34」，并改写含糊、职责不清的句子；写明 Skill 只在电脑上生成任务包
 - User-doc examples now use “open Calculator and compute 12+34”, and vague or role-unclear sentences were rewritten; docs now state that the Skill only generates the bundle on the computer
 - 用户文档收紧表述：合并环境与前提、去掉平台赘述和重复往返说明；README.en / usage / SKILL / tool 与 doctor 提示同步

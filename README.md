@@ -91,7 +91,7 @@
 1. **说清需求。** 说明要操作哪个应用、从哪一页开始、要做什么、怎样算成功。例如：「计算器，从主界面开始，依次输入 12+34 并得出结果。」先打开计算器，停在主界面。
 2. **让 Agent 生成任务包。** 指定本 Skill 后，Agent 会检查环境、采集当前页，把草稿写到工作区的 `./task_bundle/`，再校验并打包。这一步只在电脑上生成文件，不会在手机上自动点计算器。
 3. **拿到 zip。** zip 默认写在电脑工作区，文件名与任务名相同，例如 `./计算器计算12加34.zip`。
-4. **传到手机并导入。** 把 zip 拷到手机后，打开自动按键点击，进入底部 **工具 → 任务包**，点 **选择任务包**，选中这个 zip 并导入。
+4. **传到手机并导入。** 把 zip 拷到手机后，打开自动按键点击，进入底部 **工具 → 任务包**，点 **选择任务包**，选 **从手机中选择**，选中这个 zip 并导入。
 5. **运行前复查。** 导入成功后打开该任务，按 App 提示开启权限，再按 [复查与 Token](#复查与-token) 检查后运行。运行后计算器应显示 `46`。
 
 ## 和 App 来回改
@@ -156,52 +156,56 @@
 
 ## 安装
 
-把整个仓库放到对应产品的 Skill 目录，目录名用 `auto-touch-skill`，打开该目录后应能直接看到 `SKILL.md`。
+安装本 Skill 与打开工作文件夹是两件事。Skill 装进 Agent 能发现的位置；生成任务时打开你自己的工作文件夹。
 
-Grok Build、Cursor、Codex 可以使用：
+优先用产品自带的导入。本仓库已包含插件市场文件，Grok Build 和 Cursor 可以从 GitHub 安装。
 
-```bash
-git clone https://github.com/unknownzhouz/auto-touch-skill.git ~/.agents/skills/auto-touch-skill
-```
+**Grok Build / Cursor（Agents 窗口）**
 
-Claude Code 可以使用：
+Customize → From GitHub Repository，填入 `https://github.com/unknownzhouz/auto-touch-skill`，再安装 `auto-touch-skill`。
 
-```bash
-git clone https://github.com/unknownzhouz/auto-touch-skill.git ~/.claude/skills/auto-touch-skill
-```
-
-只在某一个项目里使用时：Grok Build / Cursor / Codex 放到该项目的 `.agents/skills/auto-touch-skill/`；Claude Code 放到 `.claude/skills/auto-touch-skill/`。
-
-| 产品 | 建议目录 |
-|------|----------|
-| Grok Build Agents Window | `~/.agents/skills/auto-touch-skill/` 或 `~/.cursor/skills/auto-touch-skill/` |
-| Grok Build Terminal UI | `~/.agents/skills/auto-touch-skill/` 或 `~/.grok/skills/auto-touch-skill/` |
-| Cursor | `~/.agents/skills/auto-touch-skill/` 或 `~/.cursor/skills/auto-touch-skill/` |
-| Claude Code | `~/.claude/skills/auto-touch-skill/` |
-| Codex | `~/.agents/skills/auto-touch-skill/` |
-
-### 从 GitHub 导入
-
-Grok Build Agents Window：Customize → From GitHub Repository，填本仓库地址，再安装 `auto-touch-skill`。
-
-Grok Build Terminal UI：
+**Grok Build Terminal UI**
 
 ```bash
 grok plugin marketplace add unknownzhouz/auto-touch-skill
 grok plugin install auto-touch-skill --trust
 ```
 
-Cursor、Claude Code、Codex 按上面的目录克隆即可。安装完成后新开一轮对话，确认本 Skill 能被选中。
+没有导入入口，或导入失败时，把整个仓库克隆到该产品的用户级 Skill 目录。目录名用 `auto-touch-skill`，打开后应能直接看到 `SKILL.md`。
+
+Grok Build、Cursor、Codex：
+
+```bash
+git clone https://github.com/unknownzhouz/auto-touch-skill.git ~/.agents/skills/auto-touch-skill
+```
+
+Claude Code：
+
+```bash
+git clone https://github.com/unknownzhouz/auto-touch-skill.git ~/.claude/skills/auto-touch-skill
+```
+
+| 产品 | 用户级目录 |
+|------|------------|
+| Grok Build Agents Window | `~/.agents/skills/auto-touch-skill/` 或 `~/.cursor/skills/auto-touch-skill/` |
+| Grok Build Terminal UI | `~/.agents/skills/auto-touch-skill/` 或 `~/.grok/skills/auto-touch-skill/` |
+| Cursor | `~/.agents/skills/auto-touch-skill/` 或 `~/.cursor/skills/auto-touch-skill/` |
+| Claude Code | `~/.claude/skills/auto-touch-skill/` |
+| Codex | `~/.agents/skills/auto-touch-skill/` |
+
+只有需要把本 Skill 固定在某一个仓库里时，才放到该项目的 Skill 目录：Grok Build / Cursor / Codex 用 `.agents/skills/auto-touch-skill/`，Claude Code 用 `.claude/skills/auto-touch-skill/`。
+
+安装完成后新开一轮对话，确认本 Skill 能被选中。
 
 ## 环境检查
 
-前提见 [开始前准备](#开始前准备)。让 Agent 执行 `doctor`，或在本机运行：
+前提见 [开始前准备](#开始前准备)。让 Agent 执行 `doctor` 即可。若要自己跑，把路径换成实际安装位置，例如：
 
 ```bash
 python3 ~/.agents/skills/auto-touch-skill/scripts/tool.py doctor
 ```
 
-Skill 不在上述目录时，把路径换成实际安装位置。按检查结果安装缺失项。只能对话、不能执行命令的模型，无法完成采集、校验和打包。
+按检查结果安装缺失项。只能对话、不能执行命令的模型，无法完成采集、校验和打包。
 
 ## 你会拿到什么
 
@@ -246,7 +250,7 @@ Skill 不在上述目录时，把路径换成实际安装位置。按检查结�
 
 | 现象 | 你可以先做的 |
 |------|----------------|
-| 对话里选不到本 Skill | 确认安装目录名是 `auto-touch-skill`，且其中有 `SKILL.md`，然后新开对话 |
+| 对话里选不到本 Skill | 确认已导入或已放到 Skill 目录，且其中有 `SKILL.md`，然后新开对话 |
 | Python 版本不够 | 安装 Python 3.10 或更高版本 |
 | `adb not found` | 安装 Android platform-tools，并保证 `adb` 在 PATH 中 |
 | 手机未出现或未授权 | 打开 USB 调试，在手机上点允许 |

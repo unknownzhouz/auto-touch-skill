@@ -91,7 +91,7 @@ The steps below use “Open Calculator and compute 12+34”. Other jobs follow t
 1. **State the request.** Name the target app, the start page, what to do, and what counts as success. Example: “Calculator, start from the main keypad, enter 12+34 and show the result.” Open Calculator and leave it on the main keypad first.
 2. **Let the Agent generate the bundle.** After you name this Skill, the Agent checks the environment, captures the current page, writes a draft to `./task_bundle/` in the work folder, then validates and packs. This step only writes files on the computer. It does not tap Calculator on the phone.
 3. **Get the zip.** The zip is written in the computer work folder by default, with the same name as the task, for example `./计算器计算12加34.zip`.
-4. **Copy to the phone and import.** Copy the zip to the phone, open 自动按键点击, go to the bottom **工具 → 任务包**, tap **选择任务包**, select this zip, and import it.
+4. **Copy to the phone and import.** Copy the zip to the phone, open 自动按键点击, go to the bottom **工具 → 任务包**, tap **选择任务包**, choose **从手机中选择**, select this zip, and import it.
 5. **Review before running.** After import, open the job, follow the App prompts for permissions, then check [Review and tokens](#review-and-tokens) and run it. Calculator should show `46`.
 
 ## Round-trip with the App
@@ -156,7 +156,22 @@ If more than one device is connected, tell the Agent which one to use. A Cloud A
 
 ## Install
 
-Put the whole repository into the product’s Skill directory. Use the folder name `auto-touch-skill`. Opening that folder should show `SKILL.md` directly.
+Installing this Skill and opening a work folder are separate steps. Install the Skill where the Agent can discover it. When generating a job, open your own work folder.
+
+Prefer the product’s own import. This repository includes plugin marketplace files, so Grok Build and Cursor can install it from GitHub.
+
+**Grok Build / Cursor (Agents Window)**
+
+Customize → From GitHub Repository, enter `https://github.com/unknownzhouz/auto-touch-skill`, then install `auto-touch-skill`.
+
+**Grok Build Terminal UI**
+
+```bash
+grok plugin marketplace add unknownzhouz/auto-touch-skill
+grok plugin install auto-touch-skill --trust
+```
+
+If the product has no import entry, or import fails, clone the whole repository into that product’s user-level Skill directory. Use the folder name `auto-touch-skill`. Opening that folder should show `SKILL.md` directly.
 
 Grok Build, Cursor, and Codex:
 
@@ -170,38 +185,27 @@ Claude Code:
 git clone https://github.com/unknownzhouz/auto-touch-skill.git ~/.claude/skills/auto-touch-skill
 ```
 
-To use it in only one project: Grok Build / Cursor / Codex use that project’s `.agents/skills/auto-touch-skill/`; Claude Code uses `.claude/skills/auto-touch-skill/`.
-
-| Product | Suggested directory |
-|---------|---------------------|
+| Product | User-level directory |
+|---------|----------------------|
 | Grok Build Agents Window | `~/.agents/skills/auto-touch-skill/` or `~/.cursor/skills/auto-touch-skill/` |
 | Grok Build Terminal UI | `~/.agents/skills/auto-touch-skill/` or `~/.grok/skills/auto-touch-skill/` |
 | Cursor | `~/.agents/skills/auto-touch-skill/` or `~/.cursor/skills/auto-touch-skill/` |
 | Claude Code | `~/.claude/skills/auto-touch-skill/` |
 | Codex | `~/.agents/skills/auto-touch-skill/` |
 
-### Import from GitHub
+Put the Skill in a project Skill directory only when you want it tied to one repository: Grok Build / Cursor / Codex use `.agents/skills/auto-touch-skill/`; Claude Code uses `.claude/skills/auto-touch-skill/`.
 
-Grok Build Agents Window: Customize → From GitHub Repository, enter this repository URL, then install `auto-touch-skill`.
-
-Grok Build Terminal UI:
-
-```bash
-grok plugin marketplace add unknownzhouz/auto-touch-skill
-grok plugin install auto-touch-skill --trust
-```
-
-Cursor, Claude Code, and Codex can use the clone directories above. After install, start a new conversation and confirm the Skill can be selected.
+After install, start a new conversation and confirm the Skill can be selected.
 
 ## Environment check
 
-See [Before you start](#before-you-start). Ask the Agent to run `doctor`, or run:
+See [Before you start](#before-you-start). Ask the Agent to run `doctor`. To run it yourself, replace the path with the actual install location, for example:
 
 ```bash
 python3 ~/.agents/skills/auto-touch-skill/scripts/tool.py doctor
 ```
 
-If the Skill is not in that directory, replace the path with the actual install location. Install whatever the check reports as missing. A model that can only chat, and cannot run commands, cannot finish capture, validation, or packing.
+Install whatever the check reports as missing. A model that can only chat, and cannot run commands, cannot finish capture, validation, or packing.
 
 ## What you get
 
@@ -246,7 +250,7 @@ Screenshots and control exports stay in local `.capture/` by default and are not
 
 | What you see | What to try |
 |--------------|-------------|
-| The conversation cannot select this Skill | Confirm the install folder is named `auto-touch-skill` and contains `SKILL.md`; start a new conversation |
+| The conversation cannot select this Skill | Confirm it was imported or placed in a Skill directory that contains `SKILL.md`; start a new conversation |
 | Python version is too low | Install Python 3.10 or later |
 | `adb not found` | Install Android platform-tools and keep `adb` on `PATH` |
 | The phone does not appear, or is unauthorized | Turn on USB debugging and tap Allow on the phone |
