@@ -53,7 +53,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
    - 写脚本： [constraints.md](references/constraints.md) + 当前动作分册
    - 变量 / 文本组：再读 [05-variables.md](references/05-variables.md)
    - 提取 / HTTP / 脚本 / `variable` 动作：再读 [05-data-file.md](references/05-data-file.md)
-   - `validate` 失败：按 error 的 `hint` / `doc` 回读对应页
+   - `validate` 失败：按 error 的 `hint` / `doc` 回读对应页。`APP_VALUE` warning 不是失败
 6. 对用户只汇报：做了什么、产出路径、是否通过校验、需要人工复查的项。
 
 ## 硬规则
@@ -122,7 +122,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 用到变量或文本组时再读 05-variables.md
 - [ ] 用到提取 / HTTP / 脚本 / variable 动作时再读 05-data-file.md
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
-- [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复
+- [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复。导出包里的 APP_VALUE warning 不要为了消掉去改没点名的步骤
 - [ ] tool.py pack ./task_bundle ；默认写出 `<taskName>.zip`。用户指定了 zip 名时再加 `-o`
 - [ ] 告诉用户：zip 已生成及电脑上的完整路径，需先传到手机，再在 App 底部「工具 → 任务包」导入；本 Skill 不会在手机上执行任务。列出人工复查项（运行权限、登录如需要、验证码、随机弹窗、找图、节点）
 ```

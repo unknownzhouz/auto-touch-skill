@@ -6,14 +6,16 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 合并后的校验和再导入说明对齐：兼容模式下缺 dump 是 warning；再导入可覆盖或另存为新任务；用户文档补上覆盖时的文本组和全局变量行为
+- Post-merge validate and reimport docs aligned: missing dump is a warning in compatibility mode; reimport can overwrite or save as a new job; user docs now mention overlay text-group and global-variable behavior
 - 自动按键点击的默认共享文件夹改为 `/sdcard/自动按键点击Agent任务包/`，与 App 显示名一致
 - The default shared folder for 自动按键点击 is now `/sdcard/自动按键点击Agent任务包/`, matching the App display name
 - App 导出包（`taskId > 0`）的 `validate` / `pack` 进入兼容模式：App 能保存的原值（手势少于 2 点、按下大于间隔、空文本、找色无区域、缺步长、越界坐标、缺 dump 等）降为 `APP_VALUE` warning；导入会失败的问题仍是 error。`--strict` 强制按写作规范
 - App-exported bundles (`taskId > 0`) validate and pack in compatibility mode: values the App can save (one-point gestures, press longer than interval, empty text, color match without a region, missing steps, out-of-bounds points, missing dump, etc.) become `APP_VALUE` warnings; import blockers stay errors. `--strict` forces authoring rules
 - 空文本只报 `text must be non-empty`，不再同时报“只能写一种”
 - Empty text now reports only `text must be non-empty`, not the exclusivity error too
-- 再导入可选「另存为新任务」；覆盖导入不改动其它任务共用的文本组
-- Reimport can save as a new task; overlay import leaves text groups shared with other tasks untouched
+- 再导入可选「另存为新任务」；覆盖导入不改动其它任务共用的文本组；全局文本/数值变量只更新名称和默认值
+- Reimport can save as a new task; overlay import leaves text groups shared with other tasks untouched; global text/number variables only update the name and default value
 - 安装说明改为优先用产品内导入，克隆到用户级目录作为备选；项目级目录只在需要绑定时使用
 - Install docs now prefer in-product import, with cloning into a user-level directory as the fallback; project-level directories are only for tying the Skill to one repository
 - 用户文档示例改为「打开计算器计算 12+34」，并改写含糊、职责不清的句子；写明 Skill 只在电脑上生成任务包
@@ -42,8 +44,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 - Region right/bottom may sit on the resolution edge, including full-screen `[0,0,width,height]`. Width and height max are both `9999` to match the App resolution editor
 - 任务包页增加共享文件夹：导入导出可走固定目录，方便和 Agent 共用 zip
 - Task bundle page adds a shared folder so import and export can reuse one directory with the Agent
-- 公开协议增加 `taskId`：新建为 `0`，App 导出时带回本机任务 id；再导入时非 0 且本机仍有该任务则先询问再覆盖原任务
-- Public protocol adds `taskId`: `0` for new bundles; App export writes the local job id, and reimport asks before updating that job when it still exists
+- 公开协议增加 `taskId`：新建为 `0`，App 导出时带回本机任务 id；再导入时非 0 且本机仍有该任务则询问覆盖原任务，或另存为新任务
+- Public protocol adds `taskId`: `0` for new bundles; App export writes the local job id, and reimport asks whether to overwrite that job or save as a new job when it still exists
 - 改已有任务时必须保留 `taskId` 与公开 id
 - Keep `taskId` and public ids when editing an exported bundle
 - 拆开变量绑定与数据动作说明；条件、找字、节点步骤收回对应分册

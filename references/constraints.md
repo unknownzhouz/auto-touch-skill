@@ -1,10 +1,10 @@
 # Agent 写入约束
 
-写 `script.json` 前先看本页。本页是 **Skill 写作** 的边界与默认值说明书。越界值会被 `validate` 判为 error，禁止 pack。
+写 `script.json` 前先看本页。本页是 **Skill 写作** 的边界与默认值说明书。新建包或加了 `--strict` 时，越界值会被 `validate` 判为 error，禁止 pack。
 
 App 导入更宽：手势不足 2 点、贴边坐标、阈值 100%、按下时长不小于间隔这类值，只要能落成原生任务就会导入；运行时再失败提示。导入真正要拦的是缺图、悬空引用、未知字段这类会丢数据的问题。
 
-改 App 导出包（`taskId > 0`）时，`validate` 会把这类 App 能保存的原值降为 `APP_VALUE` warning，避免逼你改用户在 App 里手调的步骤。本页规则仍适用于你新写或改动的步骤。越界坐标会原样往返：App 导出不会夹紧到屏幕内。
+改 App 导出包（`taskId > 0`）且未加 `--strict` 时，`validate` 会把这类 App 能保存的原值降为 `APP_VALUE` warning，避免逼你改用户在 App 里手调的步骤。本页规则仍适用于你新写或改动的步骤。越界坐标会原样往返：App 导出不会夹紧到屏幕内。
 
 ## 写入前核对
 
@@ -15,7 +15,7 @@ App 导入更宽：手势不足 2 点、贴边坐标、阈值 100%、按下时�
 5. 连点 / 区域点击若写了 `intervalMs`，按原生编辑器比较 `duration`。找图 / 找字 / 找色 / 节点点击的公开协议不带间隔，不要用默认 100 ms 去卡 `duration`。多指连点的按下必须小于间隔。
 6. 手势各点 `durationMs` 之和不能超过 60000。
 7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填，宽高都是 `1 ~ 9999`。`taskId` 可选，必须是 `>= 0` 的整数；新建写 `0`，从 App 导出的包保留原值。
-8. 改完必须 `validate`。有 error 禁止 pack。
+8. 改完必须 `validate`。有 error 禁止 pack。`APP_VALUE` warning 不阻止 pack。
 
 ## 触控边界
 
