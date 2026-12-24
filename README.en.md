@@ -110,7 +110,7 @@ The task-bundle page supports import and export. You can let the Agent generate 
 2. Choose the job to export
 3. Choose **导出到其他文件夹**, or choose **导出到共享文件夹**
 
-The shared folder is in phone storage. For 自动按键点击 the default path is `/sdcard/自动按键精灵Agent任务包/`. The folder name follows the internal backup directory name, which is not the App display name 自动按键点击. If you changed the path, use the path shown on the task-bundle page. The first use of the shared folder needs storage permission. The zip on the computer and this folder do not sync automatically: after export, bring the zip back to the computer for Agent edits, then copy the new zip to the phone and import it.
+The shared folder is in phone storage. For 自动按键点击 the default path is `/sdcard/自动按键点击Agent任务包/`. If you changed the path, use the path shown on the task-bundle page. The first use of the shared folder needs storage permission. The zip on the computer and this folder do not sync automatically: after export, bring the zip back to the computer for Agent edits, then copy the new zip to the phone and import it.
 
 Import rules:
 

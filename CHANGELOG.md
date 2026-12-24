@@ -6,6 +6,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 自动按键点击的默认共享文件夹改为 `/sdcard/自动按键点击Agent任务包/`，与 App 显示名一致
+- The default shared folder for 自动按键点击 is now `/sdcard/自动按键点击Agent任务包/`, matching the App display name
 - 安装说明改为优先用产品内导入，克隆到用户级目录作为备选；项目级目录只在需要绑定时使用
 - Install docs now prefer in-product import, with cloning into a user-level directory as the fallback; project-level directories are only for tying the Skill to one repository
 - 用户文档示例改为「打开计算器计算 12+34」，并改写含糊、职责不清的句子；写明 Skill 只在电脑上生成任务包
