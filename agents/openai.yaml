@@ -1,6 +1,6 @@
 interface:
   display_name: "自动按键点击 Skill"
-  short_description: "根据授权 Android 设备采集，生成可导入的明文任务包"
+  short_description: "根据授权 Android 设备采集，生成可导入自动按键点击的任务包"
 
 policy:
   allow_implicit_invocation: false

@@ -1,4 +1,4 @@
-# Public Schema（协议）
+# 任务包协议
 
 `protocolVersion` 固定为 **`"1.1"`**。manifest 与 script 都必须写，且保持一致。  
 交付：明文目录或普通 zip（无 AES）。草稿目录默认叫 `task_bundle/`，zip 文件名可以按任务命名。包内根目录固定为：

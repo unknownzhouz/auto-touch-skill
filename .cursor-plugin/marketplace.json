@@ -4,13 +4,13 @@
     "name": "unknownzhouz"
   },
   "metadata": {
-    "description": "自动按键点击任务包技能市场。自动按键点击 task bundle skill marketplace"
+    "description": "自动按键点击 Skill：在电脑上生成任务包，供 App 导入。Generate 自动按键点击 jobs on the computer for App import."
   },
   "plugins": [
     {
       "name": "auto-touch-skill",
       "source": ".",
-      "description": "根据授权 Android 采集生成自动按键点击明文任务包。Generate plaintext 自动按键点击 task bundles from authorized Android capture.",
+      "description": "根据授权 Android 设备采集，生成可导入「自动按键点击」的任务包。Generate importable 自动按键点击 jobs from authorized Android device capture.",
       "logo": "assets/logo.png"
     }
   ]

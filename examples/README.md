@@ -1,4 +1,4 @@
-# 样例 bundle
+# 样例任务包
 
 按需打开一个目录，不要把全部样例读进对话，也不要把样例里的估测坐标或 depth 抄进真实任务。真实字段来自 `info` / `capture` / `crop` / `dump-ui --query` / `color`。
 

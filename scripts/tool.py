@@ -3109,7 +3109,7 @@ def cmd_gesture(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="自动按键点击 skill tools")
+    parser = argparse.ArgumentParser(description="自动按键点击 Skill 工具")
     parser.add_argument("--serial", default=os.environ.get("ADB_SERIAL"), help="adb serial")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

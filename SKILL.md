@@ -1,17 +1,16 @@
 ---
 name: auto-touch-skill
 description: >-
-  根据用户授权的 Android 设备采集，生成自动按键点击明文任务包 task_bundle
-  （manifest.json、script.json、images、可选 files），并完成校验与打包。
-  Generates a plaintext 自动按键点击 task_bundle from authorized Android device
+  根据用户授权的 Android 设备采集，生成「自动按键点击」任务包 zip，并完成校验与打包。
+  Generates an importable 自动按键点击 job zip from authorized Android device
   capture via ADB, then validates and packs it. Use when the user explicitly
-  asks to create or edit 自动按键点击 automation scripts, click-image templates,
-  click-node or click-text flows, groups/loops, text groups, or pack a task zip.
+  asks to create or edit 自动按键点击 automation jobs, click-image templates,
+  click-node or click-text flows, groups/loops, text groups, or pack a job zip.
   Users copy the zip to the phone, then import it in the App under 工具 → 任务包.
-  The same page can export a plaintext zip for later Agent edits. Zip filename
-  may follow the task name. Shared-folder export writes to a fixed phone
-  directory. If the phone is still connected, the Agent can fetch or place the
-  zip by that path; otherwise the user copies the file.
+  The same page can export a zip for later Agent edits. Zip filename may follow
+  the job name. Shared-folder export writes to a fixed phone directory. If the
+  phone is still connected, the Agent can fetch or place the zip by that path;
+  otherwise the user copies the file.
   Not for in-app runtime LLM actions.
 license: MIT
 compatibility: >-
@@ -24,9 +23,9 @@ metadata:
 disable-model-invocation: true
 ---
 
-# 自动按键点击 Task Bundle Skill
+# 自动按键点击 Skill
 
-产出明文 Public Schema 任务包。禁止 Fastjson `@type`、加密分享包、内部 Long id。  
+按公开协议写出任务包。禁止 Fastjson `@type`、加密分享包、内部 Long id。  
 `SKILL_ROOT` = 含本 `SKILL.md` 的目录。命令一律：
 
 ```bash
@@ -91,7 +90,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 | 修改已有 `script.json` | [edit-existing.md](references/playbooks/edit-existing.md) | 不要无故重编号 |
 | 任意生成任务 | 先匹配上表场景。对不上时再读 [ir-schema.md](references/ir-schema.md) + [action-catalog.md](references/action-catalog.md)，跳到对应分册 | 全部 playbook |
 | 工具命令 / 环境失败 | [tool.md](references/tool.md) | `scripts/tool.py` 源码 |
-| 用户问安装、调用、交付物 | [usage.md](references/usage.md) | 动作分册与 Schema |
+| 用户问安装、调用、交付物 | [usage.md](references/usage.md) | 动作分册与协议页 |
 | 结构坑 | [pitfalls.md](references/pitfalls.md) | 边界数字以 constraints 为准 |
 | 样例 | [examples/README.md](examples/README.md) 里与当前意图对应的一个目录 | 不要照抄示例里的估测坐标或 depth |
 

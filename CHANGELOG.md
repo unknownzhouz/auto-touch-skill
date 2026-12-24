@@ -6,6 +6,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 标题和描述统一用「自动按键点击」和「任务包」；GitHub 简介、插件描述、SKILL 标题不再写 AutoTouch、明文、Public Schema
+- Titles and descriptions now use 自动按键点击 and 任务包; GitHub About, plugin descriptions, and the SKILL title no longer say AutoTouch, plaintext, or Public Schema
 - Grok Build / Cursor 插件清单补上 App 图标：`assets/logo.png`
 - Grok Build / Cursor plugin manifests now reference the App icon at `assets/logo.png`
 - 用户可见名称从 AutoTouch 改为「自动按键点击」；Skill 目录名、点名方式和仓库地址仍用 `auto-touch-skill`
