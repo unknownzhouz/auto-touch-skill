@@ -4,7 +4,7 @@
 
 ## 步骤
 
-1. `openApp`（如需要）；包名用 `packages` 或 `current-app`。
+1. `openApp`（如需要）；包名用 `packages` 或 `current-app`。任务从打开应用开始时，把 `launchType` 写成 `homeFirst`。
 2. 按定位页聚焦输入框：优先 dump 后的 `clickNode`，否则 `clickText` / `clickImage`，最后才坐标 `click`。
 3. `inputText`：固定文案写 `text`；变量写 `varId`；多条话术走 `textGroup`。三者只能写一个。默认覆盖输入；若要追加，设 `"replace": false`。
 4. 提交按钮同样走定位页。`toast` 仅作提示。

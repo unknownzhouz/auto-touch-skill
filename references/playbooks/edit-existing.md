@@ -8,7 +8,7 @@
 
 1. 确认 `./task_bundle/script.json`（或用户给出的目录）存在；没有则走新建流程。若用户给的是 App 导出的 zip，先解压到工作目录再改。若用户说已经导出到共享文件夹，手机仍连着电脑时按任务包页路径用 adb 列出 zip，再拉取对应文件；已经拔线时，请用户先把 zip 拷回电脑工作区。
 2. 用 **id** 定位节点。用户说「第 N 步」时，先按当前 `items` 顺序解释给他听，再改对应 id。
-3. 只改被点名的字段；未改节点、变量、文本组保持原 `id`。`taskId` 原样保留。优先 `tool.py patch ./task_bundle --id ... --merge '{...}'`。
+3. 只改被点名的字段；未改节点、变量、文本组保持原 `id`。`taskId` 和 `launchType` 原样保留，除非用户要求改启动类型。优先 `tool.py patch ./task_bundle --id ... --merge '{...}'`。
 4. 换成 `clickImage` 时走 [crop-click-image.md](crop-click-image.md)，补 `images/` 文件。
 5. 换成 `clickNode` 时重新 `dump-ui`。
 6. 删除节点后，检查是否还有 `goto.target` 指向它；有则改 target 或询问用户。

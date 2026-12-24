@@ -14,7 +14,7 @@ App 导入更宽：手势不足 2 点、贴边坐标、阈值 100%、按下时�
 4. 循环固定次数 `>= 1`。随机循环 `min >= 0` 且 `min < max`。`loop` 只能是固定 `count`、随机 `min+max` 或整数 number 变量 `varId` 三者之一，变量按 id 关联。`checkCount` / `checkIntervalMs` 按原生检查对话框，写成整数 / 数字即可。
 5. 连点 / 区域点击若写了 `intervalMs`，按原生编辑器比较 `duration`。找图 / 找字 / 找色 / 节点点击的公开协议不带间隔，不要用默认 100 ms 去卡 `duration`。多指连点的按下必须小于间隔。
 6. 手势各点 `durationMs` 之和不能超过 60000。
-7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填，宽高都是 `1 ~ 9999`。`taskId` 可选，必须是 `>= 0` 的整数；新建写 `0`，从 App 导出的包保留原值。
+7. `taskName` 不能包含 `/` 或 `\`。`protocolVersion` 固定 `"1.1"`，manifest 与 script 必须一致。`script.resolution` 必填，宽高都是 `1 ~ 9999`。`taskId` 可选，必须是 `>= 0` 的整数；新建写 `0`，从 App 导出的包保留原值。`launchType` 只能是 `immediate` 或 `homeFirst`：第一步是 `openApp`、或用户要求每次从桌面开始时写 `homeFirst`；用户要求从当前界面开始、或任务依赖当前页时写 `immediate`。用户没说且任务不依赖当前页时，也优先 `homeFirst`。`init` / `pack` 漏写时会补成 `immediate`，需要先回桌面时必须显式写出 `homeFirst`。改导出包时保留原值，除非用户要求改。
 8. 改完必须 `validate`。有 error 禁止 pack。`APP_VALUE` warning 不阻止 pack。
 
 ## 触控边界
@@ -119,4 +119,4 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 | `http.timeoutMs` | `0`，走原生默认 |
 | `script.timeoutMs` | `30000` |
 | `when.match` | `all` |
-| `launchType` | `immediate` |
+| `launchType` | 第一步是 `openApp` 或要从桌面开始：`homeFirst`。从当前界面开始：`immediate`。`init` / `pack` 漏写时补 `immediate` |

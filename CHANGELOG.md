@@ -6,6 +6,12 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- 写明任务启动类型：先打开应用或从桌面开始用 `homeFirst`（App「从Home启动」），从当前界面开始用 `immediate`（App「自行选择」）
+- Document launch type: use `homeFirst` (App 「从Home启动」) when the job opens an app or should start from the home screen, and `immediate` (App 「自行选择」) when it should start from the current screen
+- README 示例改为可自动换行的段落，并写明打开计算器也是任务动作，同时补上条件清除、分组点击、点等号和核对结果 46
+- README examples now wrap as a paragraph, treat opening Calculator as a job action, and cover clearing by condition, grouped taps, tapping equals, and checking the result 46
+- README 把配套应用「自动按键点击」做成下载链接，并说明也可以通过应用商店下载使用
+- README now links the 自动按键点击 name to the download page and notes that the App can also be installed from an app store
 - 合并后的校验和再导入说明对齐：兼容模式下缺 dump 是 warning；再导入可覆盖或另存为新任务；用户文档补上覆盖时的文本组和全局变量行为
 - Post-merge validate and reimport docs aligned: missing dump is a warning in compatibility mode; reimport can overwrite or save as a new job; user docs now mention overlay text-group and global-variable behavior
 - 自动按键点击的默认共享文件夹改为 `/sdcard/自动按键点击Agent任务包/`，与 App 显示名一致

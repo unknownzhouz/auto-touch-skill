@@ -38,7 +38,7 @@ files/           # 可选；文本组、脚本等
 | `taskId` | integer | 新建为 `0`；从 App 导出时为本机任务 id。再导入时 `0` 新建；非 `0` 且本机仍有该任务时，先询问覆盖原任务，或另存为新任务 |
 | `taskName` | string | 任务名（可中文）；不能包含 `/` 或 `\` |
 | `description` | string | 可选 |
-| `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |
+| `launchType` | string | `immediate`（App「自行选择」，从当前界面启动）\| `homeFirst`（App「从Home启动」，先回桌面）。省略时按 `immediate` |
 | `resolution` | object | 必填；`{ width, height }` 像素，须与 manifest 一致 |
 | `dpi` | number | 可选 |
 | `variables` | array | 可选；`{ id: var_*, type, name?, scope? }`。`type` 为 `text` `number` `position` `area` `picture` `textArray` `numberArray` `time` `timeNow`。`scope` 省略为 `job`；仅用户明确要求时写 `global`。字符串插值写 `@{name}` |

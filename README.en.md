@@ -2,7 +2,7 @@
 
 # AutoTouch Skill (AI task bundles)
 
-This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The Agent uses adb on the computer to capture the current page of an Android phone or emulator you authorize, writes a task bundle in the public protocol, and packs a zip. The companion Android App is **自动按键点击**, called **the App** below.
+This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The Agent uses adb on the computer to capture the current page of an Android phone or emulator you authorize, writes a task bundle in the public protocol, and packs a zip. The companion Android App is [**自动按键点击**](https://www.pgyer.com/693UZx), called **the App** below. You can also install it from an app store.
 
 This Skill **only generates the task bundle on the computer**. You copy the zip to the phone and import it in the App; only then does it become a runnable job. Taps and input on the phone are performed by the App. After you edit a job in the App, you can export a zip and bring it back to the Agent on the computer.
 
@@ -40,7 +40,7 @@ It can:
 You need:
 
 1. This Skill installed in the desktop Agent you use
-2. The **自动按键点击** App on the phone
+2. The [**自动按键点击**](https://www.pgyer.com/693UZx) App on the phone
 
 This repository contains the public protocol, docs, and capture scripts. It does not include the App. Generation happens on the computer. Import and running happen on the phone. Capture reads the current page of a **target app** such as Calculator or Settings, not the 自动按键点击 UI.
 
@@ -61,11 +61,9 @@ This Skill runs commands on the computer and may access a connected device over 
 
 After install, you can paste this to the Agent:
 
-```text
-Please use auto-touch-skill. Check the local environment first. Then make this job: open Calculator and compute 12+34. When done, tell me the full zip path on the computer and what I should review after importing into the App.
-```
+> Please use auto-touch-skill. Check the local environment first. Then make this job: first open Calculator. If the screen already shows a previous result, tap Clear first. Put the taps for 12+34 into one group. Then tap equals to get the result. Confirm the screen shows 46. Return to the home screen at the start of each run. When done, tell me the full zip path on the computer, and what I should review after importing into the App.
 
-For device capture, connect the phone or emulator, open Calculator on its main keypad, and keep the screen on. When generation finishes, copy the zip to the phone, import it in the App, then review the items the Agent lists.
+For device capture, connect the phone or emulator, open Calculator on its main keypad, and keep the screen on. This lets the Agent capture the current page; the generated job still includes the step that opens Calculator. When generation finishes, copy the zip to the phone, import it in the App, then review the items the Agent lists.
 
 ## Before you start
 
@@ -78,7 +76,7 @@ For device capture, connect the phone or emulator, open Calculator on its main k
 
 **On the phone (import and run)**
 
-- 自动按键点击 installed
+- [自动按键点击](https://www.pgyer.com/693UZx) installed. You can also install it from an app store
 - Follow the App prompts for permissions needed to run the job
 - If the target app requires sign-in, sign in first; before running, leave the device on the job start page
 
@@ -86,13 +84,13 @@ Without a connected device, you can still draft, edit, validate, and pack from m
 
 ## Full walkthrough
 
-The steps below use “Open Calculator and compute 12+34”. Other jobs follow the same path.
+The steps below use “Open Calculator and compute 12+34”. This example uses opening the app, a condition, a group, and taps, then checks the result. Other jobs follow the same path.
 
-1. **State the request.** Name the target app, the start page, what to do, and what counts as success. Example: “Calculator, start from the main keypad, enter 12+34 and show the result.” Open Calculator and leave it on the main keypad first.
+1. **State the request.** Name the target app, the start page, what to do, and what counts as success. Example: first open Calculator; if a previous result is already on screen, tap Clear first; put the taps for 12+34 into one group; tap equals to get the result; confirm the screen shows 46. Before capture, open Calculator and leave it on the main keypad.
 2. **Let the Agent generate the bundle.** After you name this Skill, the Agent checks the environment, captures the current page, writes a draft to `./task_bundle/` in the work folder, then validates and packs. This step only writes files on the computer. It does not tap Calculator on the phone.
 3. **Get the zip.** The zip is written in the computer work folder by default, with the same name as the task, for example `./计算器计算12加34.zip`.
 4. **Copy to the phone and import.** Copy the zip to the phone, open 自动按键点击, go to the bottom **工具 → 任务包**, tap **选择任务包**, choose **从手机中选择**, select this zip, and import it.
-5. **Review before running.** After import, open the job, follow the App prompts for permissions, then check [Review and tokens](#review-and-tokens) and run it. Calculator should show `46`.
+5. **Review before running.** After import, open the job, follow the App prompts for permissions, then check [Review and tokens](#review-and-tokens) and run it. This example opens Calculator first, so 「从Home启动」 is the better launch type: each run returns to the home screen, then starts the job. If you want to start from the current screen, switch it to 「自行选择」. If a previous result was on screen at the start, it should be cleared first. Calculator should then show `46`.
 
 ## Round-trip with the App
 
@@ -124,18 +122,19 @@ After a device change, resolution change, or target-app UI update, recheck image
 
 ## How to ask
 
-Cover these four things if you can:
+Cover these things if you can:
 
 | What to state | Example |
 |---------------|---------|
 | Which target app to operate | Calculator |
 | Which page to start from | Calculator main keypad |
-| What to do | Enter 12+34 |
+| What to do | First open Calculator; clear a previous result if needed, enter 12+34 in a group, then tap equals |
 | What counts as success | The screen shows 46 |
+| Launch type (optional) | Return to the home screen first, or start from the current screen |
 
 You can say:
 
-- “Use auto-touch-skill, open Calculator, and compute 12+34.”
+- “Use auto-touch-skill, first open Calculator. Clear a previous result if needed, enter 12+34 in a group, tap equals, and confirm the screen shows 46. Return to the home screen at the start of each run.”
 - “Change step 3 to tap the digit 5. Leave the other steps alone.”
 - “No phone right now. Draft for 1080x2400 first; I will capture later.”
 - “Validate this task bundle and fix any errors.”
@@ -232,6 +231,7 @@ When generation finishes, the Agent should tell you what it did, the full zip pa
 After import, and before a real run, check:
 
 - Permissions needed to run the job have been granted as the App prompted
+- The job launch type matches what you want: 「从Home启动」 returns to the home screen first; 「自行选择」 starts from the current screen
 - If the target app requires sign-in, it is signed in; the current page is the job start page
 - Image templates are not overly sensitive to theme changes
 - Node text will not change with account or language

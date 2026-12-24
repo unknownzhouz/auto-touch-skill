@@ -38,7 +38,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 草稿写到**用户当前工作区** `./task_bundle/`；不要把 Skill 安装目录当用户项目。`pack` 默认写出 `<taskName>.zip`（例如 `./计算器计算12加34.zip`）；用户指定了文件名就用用户的。
 
-本 Skill 只在电脑上生成任务包，不在手机上执行任务。交付时告诉用户 zip 在电脑上的完整路径，并说明需要先传到手机，再在 App 底部 **工具 → 任务包** 导入。共享文件夹以任务包页显示的路径为准；自动按键点击的默认路径是 `/sdcard/自动按键点击Agent任务包/`。设备仍连着电脑时，可用 adb 按该路径取回或放回 zip；已经断开时，请用户把 zip 拷回电脑工作区。`taskId` 为 `0` 时导入会新建任务；`taskId` 不是 `0` 且本机仍有该任务时，再导入会先询问按 id 覆盖原任务，还是另存为新任务。改导出包时保留 `taskId`，以及步骤、变量、文本组的原有 id。导入后提醒用户人工复查权限、登录（如需要）、找图与节点。
+本 Skill 只在电脑上生成任务包，不在手机上执行任务。交付时告诉用户 zip 在电脑上的完整路径，并说明需要先传到手机，再在 App 底部 **工具 → 任务包** 导入。共享文件夹以任务包页显示的路径为准；自动按键点击的默认路径是 `/sdcard/自动按键点击Agent任务包/`。设备仍连着电脑时，可用 adb 按该路径取回或放回 zip；已经断开时，请用户把 zip 拷回电脑工作区。`taskId` 为 `0` 时导入会新建任务；`taskId` 不是 `0` 且本机仍有该任务时，再导入会先询问按 id 覆盖原任务，还是另存为新任务。改导出包时保留 `taskId`，以及步骤、变量、文本组的原有 id。导入后提醒用户人工复查权限、启动类型、登录（如需要）、找图与节点。
 
 ## Token 纪律
 
@@ -71,6 +71,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 11. 新建变量必须按用途选类型。延时、循环、序号、滚动行只能建整数 `number`。
 12. 结构绑定用 `var_*`；字符串插值用 `@{变量名}`。同一字段若有固定 / 随机 / 变量多种类型，只写一种。
 13. 用户没指定的 App 默认值必须写入 `script.json`，例如找图 `threshold: 0.85`。完整表见 [constraints.md](references/constraints.md)。`pack` 也会补齐漏写项。
+14. 按任务起点选择 `launchType`：先打开应用或从桌面开始用 `homeFirst`，从当前界面开始用 `immediate`。规则见 [constraints.md](references/constraints.md)。改导出包时保留原值，除非用户要求改。交付时告诉用户 App 里对应的是「从Home启动」还是「自行选择」。
 
 ## 场景路由（先匹配意图，再读最少文件）
 
@@ -124,7 +125,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
 - [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复。导出包里的 APP_VALUE warning 不要为了消掉去改没点名的步骤
 - [ ] tool.py pack ./task_bundle ；默认写出 `<taskName>.zip`。用户指定了 zip 名时再加 `-o`
-- [ ] 告诉用户：zip 已生成及电脑上的完整路径，需先传到手机，再在 App 底部「工具 → 任务包」导入；本 Skill 不会在手机上执行任务。列出人工复查项（运行权限、登录如需要、验证码、随机弹窗、找图、节点）
+- [ ] 告诉用户：zip 已生成及电脑上的完整路径，需先传到手机，再在 App 底部「工具 → 任务包」导入；本 Skill 不会在手机上执行任务。说明启动类型是「从Home启动」还是「自行选择」。列出人工复查项（运行权限、登录如需要、验证码、随机弹窗、找图、节点）
 ```
 
 Cloud Agent、远程 SSH 会话通常接不到本机 USB。没有 adb 设备时只做离线起草、`validate`、`pack`，并明确告诉用户采集要在已连手机的本机 Agent 上做。
