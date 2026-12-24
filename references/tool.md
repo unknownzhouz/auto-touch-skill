@@ -99,6 +99,8 @@ python3 "$SKILL_ROOT/scripts/tool.py" patch ./task_bundle --append '{"itemType":
 
 先跑 JSON Schema，再跑语义校验。每行一条 JSON：`level`、`message`，error 另带 `code`、`hint`、`doc`。存在 `error` 时退出码 1。`warning` 不阻止 pack。按 `hint` 改，按 `doc` 回读对应页。节点动作必须有 `.capture/nodes.json`，字段对不上 dump 也是 error。
 
+**App 导出包兼容模式**：`script.taskId > 0`（App 导出的包）时，App 能保存、导入只警告的值降为 `warning`，`code` 为 `APP_VALUE`。例如手势少于 2 点、连点按下大于间隔、空文本、找色无区域、区域点击缺步长、越界坐标、缺 `.capture/nodes.json` 或旧节点对不上当前 dump。用户没点名的步骤原样保留，不要为了消 warning 去改。你新写或改动的步骤仍按 constraints.md 写成合规值。closed 动作、缺图、悬空 `goto`、未知字段、类型错误仍是 error。`validate --strict` / `pack --strict` 强制按写作规范校验。
+
 对用户只需说通过或列出 error 的 `message` / `hint`，不要复述整份校验日志以外的源码。
 
 ## 常见失败

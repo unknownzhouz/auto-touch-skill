@@ -242,6 +242,8 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
 
 def _annotate_issue(item: dict[str, str]) -> dict[str, str]:
     out = dict(item)
+    if item.get("code") == "APP_VALUE":
+        return out
     message = item.get("message", "")
     for needle, code, hint, doc in HINT_RULES:
         if needle in message:
@@ -753,6 +755,9 @@ def _xy_in_screen(x: Any, y: Any, width: int, height: int, label: str, issues: l
 
 
 def _check_region(region: Any, width: int, height: int, label: str, issues: list[dict[str, str]]) -> None:
+    if region is None:
+        issues.append(_err(f"{label} required as [left,top,right,bottom]"))
+        return
     if not (isinstance(region, list) and len(region) == 4 and all(_is_number(v) for v in region)):
         issues.append(_err(f"{label} must be [left,top,right,bottom]"))
         return
@@ -879,7 +884,9 @@ def _check_when(
                 issues.append(_err(f"{label} unknown fields {extra_i}"))
             has_var = _is_var_id(item.get("varId"))
             has_text = isinstance(item.get("text"), str) and bool(item.get("text"))
-            if has_var == has_text:
+            if item.get("text") == "" and not has_var:
+                issues.append(_err(f"{label}.text must be non-empty"))
+            elif has_var == has_text:
                 issues.append(_err(f"{label}: use only one of text or varId"))
             if has_var:
                 _check_declared_var(
@@ -1212,7 +1219,71 @@ def _find_node_slot(items: list[Any], node_id: str) -> tuple[list[Any], int] | N
     return None
 
 
-def validate_bundle(bundle: Path) -> list[dict[str, str]]:
+# App 能保存、导入时只警告的值。只在 App 导出包（taskId > 0）里降级为 warning，
+# 避免二次编辑时 Agent 被迫改动用户在 App 里手调、但没让 Agent 动的步骤。
+# 会让 App 导入失败的问题（closed 动作、缺图、悬空引用、未知字段、类型错）不在此列。
+APP_TOLERATED_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(p)
+    for p in (
+        r"\.points: fewer than minItems 2$",
+        r"gesture requires at least 2 points",
+        r": missing required field (region|stepX|stepY)$",
+        r"\.text: shorter than minLength 1$",
+        r"text must be non-empty$",
+        r"duration must be <= intervalMs",
+        r"duration must be < intervalMs",
+        r"requires searchRegion, searchRegionVar, or x\+y",
+        r"clickArea requires step[XY]",
+        r"\.step[XY] must be number >= ",
+        r"\.region required as \[left,top,right,bottom\]$",
+        r"out of resolution \d+x\d+$",
+        # App 导出包不带 .capture/；旧节点常在别的页面，当前 dump 对不上也正常。
+        r"\.capture/nodes\.json missing",
+        r"node fields not found in \.capture/nodes\.json",
+    )
+)
+
+APP_TOLERATED_NOTE = "App 导出原值，已降为 warning"
+APP_TOLERATED_HINT = "App 能保存的原值：用户没点名的步骤原样保留；新写或改动的步骤仍按 constraints.md 写。"
+
+
+def is_app_export(script: Any) -> bool:
+    task_id = script.get("taskId") if isinstance(script, dict) else None
+    return isinstance(task_id, int) and not isinstance(task_id, bool) and task_id > 0
+
+
+def _downgrade_app_tolerated(issues: list[dict[str, str]]) -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for item in issues:
+        message = item.get("message", "")
+        if item.get("level") == "error" and any(p.search(message) for p in APP_TOLERATED_PATTERNS):
+            out.append({
+                "level": "warning",
+                "message": f"{message}（{APP_TOLERATED_NOTE}）",
+                "code": "APP_VALUE",
+                "hint": APP_TOLERATED_HINT,
+                "doc": "references/playbooks/edit-existing.md",
+            })
+        else:
+            out.append(item)
+    return out
+
+
+def validate_bundle(bundle: Path, strict: bool = False) -> list[dict[str, str]]:
+    """校验 bundle。App 导出包（taskId > 0）默认按 App 兼容模式；strict=True 一律按写作规范。"""
+    issues = _validate_bundle_strict(bundle)
+    if strict:
+        return issues
+    try:
+        script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+    except Exception:
+        return issues
+    if not is_app_export(script):
+        return issues
+    return _downgrade_app_tolerated(issues)
+
+
+def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
     issues: list[dict[str, str]] = []
     manifest_path = bundle / "manifest.json"
     script_path = bundle / "script.json"
@@ -1573,9 +1644,10 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
             group_id = node.get("textGroup")
             has_var = _is_var_id(node.get("varId"))
             chosen = sum((has_text, bool(group_id), has_var))
-            if chosen != 1:
+            empty_text = node.get("text") == ""
+            if chosen > 1 or (chosen == 0 and not empty_text):
                 issues.append(_err(f"{nid}: inputText use only one of text, textGroup, or varId"))
-            if isinstance(node.get("text"), str) and not node.get("text"):
+            if empty_text:
                 issues.append(_err(f"{nid}: inputText.text must be non-empty"))
             if group_id:
                 if not isinstance(group_id, str) or group_id not in declared_groups:
@@ -1733,7 +1805,9 @@ def validate_bundle(bundle: Path) -> list[dict[str, str]]:
         elif action_type == "clickText":
             has_var = _is_var_id(node.get("varId"))
             has_text = isinstance(node.get("text"), str) and bool(node.get("text"))
-            if has_var == has_text:
+            if node.get("text") == "" and not has_var:
+                issues.append(_err(f"{nid}: clickText.text must be non-empty"))
+            elif has_var == has_text:
                 issues.append(_err(f"{nid}: clickText use only one of text or varId"))
             if has_var:
                 _check_declared_var(
@@ -2488,7 +2562,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle).resolve()
-    issues = validate_bundle(bundle)
+    issues = validate_bundle(bundle, strict=getattr(args, "strict", False))
     errors = [i for i in issues if i["level"] == "error"]
     _print_issues(issues)
     if errors:
@@ -2689,7 +2763,7 @@ def apply_bundle_defaults(bundle: Path) -> None:
 
 def cmd_pack(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle).resolve()
-    issues = validate_bundle(bundle)
+    issues = validate_bundle(bundle, strict=getattr(args, "strict", False))
     errors = [i for i in issues if i["level"] == "error"]
     if issues:
         _print_issues(issues)
@@ -3069,12 +3143,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     validate = sub.add_parser("validate", help="validate task_bundle directory")
     validate.add_argument("bundle")
+    validate.add_argument(
+        "--strict",
+        action="store_true",
+        help="always apply Skill writing rules, even for App-exported bundles (taskId > 0)",
+    )
     validate.set_defaults(func=cmd_validate)
 
     pack = sub.add_parser("pack", help="zip plaintext bundle (no encryption)")
     pack.add_argument("bundle")
     pack.add_argument("-o", "--output", help="zip path; default is <taskName>.zip next to the bundle")
     pack.add_argument("--force", action="store_true")
+    pack.add_argument("--strict", action="store_true", help="same as validate --strict")
     pack.set_defaults(func=cmd_pack)
 
     capture = sub.add_parser("capture", help="adb screencap to file")

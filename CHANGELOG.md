@@ -6,6 +6,13 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- App 导出包（`taskId > 0`）的 `validate` / `pack` 进入兼容模式：App 能保存的原值（手势少于 2 点、按下大于间隔、空文本、找色无区域、缺步长、越界坐标、缺 dump 等）降为 `APP_VALUE` warning；导入会失败的问题仍是 error。`--strict` 强制按写作规范
+- App-exported bundles (`taskId > 0`) validate and pack in compatibility mode: values the App can save (one-point gestures, press longer than interval, empty text, color match without a region, missing steps, out-of-bounds points, missing dump, etc.) become `APP_VALUE` warnings; import blockers stay errors. `--strict` forces authoring rules
+- 空文本只报 `text must be non-empty`，不再同时报“只能写一种”
+- Empty text now reports only `text must be non-empty`, not the exclusivity error too
+- 说明共享目录前缀是 App 备份目录名，不一定等于显示名；再导入可选「另存为新任务」；覆盖导入不改动其它任务共用的文本组
+- Documented that the shared-folder prefix is the App backup directory name, not necessarily the display name; reimport can save as a new task; overlay import leaves text groups shared with other tasks untouched
+
 - 再按原生编辑器核对限制：滑动时长只要求填写；条件列表可空；找色必须有限制区域或指定点；延时可保存任意整数
 - Limits rechecked against native editors: swipe duration only needs to be filled; condition lists may be empty; color match needs a region or a point; delay may be any integer
 - 限制按原生编辑器再核一遍：匹配序号可保存任意整数；找图类按下不再按默认 100 ms 拒绝；节点编辑只强制类名；OCR 省略时按默认模型 A
