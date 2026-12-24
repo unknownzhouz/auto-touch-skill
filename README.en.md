@@ -116,7 +116,7 @@ Import rules:
 
 - If `taskId` in the bundle is `0`, import creates a new job; the same job name still creates another job
 - App export writes the local job id into `taskId`
-- On reimport to the same phone, if `taskId` is not `0` and that job still exists, the App asks whether to overwrite; overwrite is decided by job id, not by job name
+- On reimport to the same phone, if `taskId` is not `0` and that job still exists, the App asks whether to overwrite the original job or save as a new job; matching is by job id, not by job name
 - When asking the Agent to edit an existing job, give it the exported zip; do not start an unrelated draft
 
 After a device change, resolution change, or target-app UI update, recheck image templates and tap positions.

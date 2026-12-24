@@ -1260,5 +1260,81 @@ class ToolingTest(unittest.TestCase):
             self.assertTrue(out.is_file())
 
 
+class AppExportCompatTest(unittest.TestCase):
+    """App 导出包（taskId > 0）里 App 能保存的宽松值降为 warning，导入会失败的问题仍是 error。"""
+
+    LOOSE_ITEMS = [
+        {"itemType": "action", "id": "act_gesture", "actionType": "gesture", "points": [{"x": 100, "y": 200}]},
+        {
+            "itemType": "action", "id": "act_continue", "actionType": "clickContinue",
+            "x": 10, "y": 20, "clickCount": 2, "intervalMs": 50, "duration": 80,
+        },
+        {"itemType": "action", "id": "act_color", "actionType": "clickColor", "color": "#22AA66"},
+        {"itemType": "action", "id": "act_area", "actionType": "clickArea", "intervalMs": 80},
+        {"itemType": "action", "id": "act_text", "actionType": "clickText", "text": "", "source": "ocr", "ocrMode": "A"},
+        {"itemType": "action", "id": "act_input", "actionType": "inputText", "text": ""},
+        {"itemType": "action", "id": "act_tap", "actionType": "click", "x": 1200, "y": 10},
+    ]
+
+    def _bundle(self, tmp: str, task_id: int, items: list[dict]) -> Path:
+        bundle = Path(tmp) / "bundle"
+        shutil.copytree(EXAMPLES / "minimal-click", bundle)
+        data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+        data["taskId"] = task_id
+        data["items"] = items
+        (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return bundle
+
+    def test_app_export_loose_values_are_warnings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = self._bundle(tmp, 1234567890123, self.LOOSE_ITEMS)
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("APP_VALUE", proc.stdout)
+
+    def test_strict_and_new_bundle_still_reject_loose_values(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = self._bundle(tmp, 1234567890123, self.LOOSE_ITEMS)
+            self.assertNotEqual(run_tool("validate", "--strict", str(bundle)).returncode, 0)
+            self.assertNotEqual(run_tool("pack", "--strict", str(bundle), "-o", str(Path(tmp) / "x.zip")).returncode, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = self._bundle(tmp, 0, self.LOOSE_ITEMS)
+            self.assertNotEqual(run_tool("validate", str(bundle)).returncode, 0)
+
+    def test_app_export_still_rejects_import_blockers(self) -> None:
+        blockers = [
+            [{"itemType": "action", "id": "act_x", "actionType": "slide"}],
+            [{"itemType": "action", "id": "act_a", "actionType": "click", "x": 1, "y": 1,
+              "onFail": {"type": "goto", "target": "act_missing"}}],
+            [{"itemType": "action", "id": "act_a", "actionType": "click", "x": 1, "y": 1, "axisX": 0.5}],
+            [{"itemType": "action", "id": "act_img", "actionType": "clickImage", "imagePath": "images/none.png"}],
+        ]
+        for items in blockers:
+            with self.subTest(items=items), tempfile.TemporaryDirectory() as tmp:
+                bundle = self._bundle(tmp, 1234567890123, items)
+                proc = run_tool("validate", str(bundle))
+                self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_app_export_node_action_without_dump_is_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "click-node", bundle)
+            shutil.rmtree(bundle / ".capture")
+            self.assertNotEqual(run_tool("validate", str(bundle)).returncode, 0)
+            data = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            data["taskId"] = 1234567890123
+            (bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_app_export_pack_succeeds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = self._bundle(tmp, 1234567890123, self.LOOSE_ITEMS)
+            out = Path(tmp) / "roundtrip.zip"
+            proc = run_tool("pack", str(bundle), "-o", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertTrue(out.is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

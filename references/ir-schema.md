@@ -35,7 +35,7 @@ files/           # 可选；文本组、脚本等
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `protocolVersion` | string | 固定 `"1.1"` |
-| `taskId` | integer | 新建为 `0`；从 App 导出时为本机任务 id。再导入时 `0` 新建；非 `0` 且本机仍有该任务时，先询问再覆盖原任务 |
+| `taskId` | integer | 新建为 `0`；从 App 导出时为本机任务 id。再导入时 `0` 新建；非 `0` 且本机仍有该任务时，先询问覆盖原任务，或另存为新任务 |
 | `taskName` | string | 任务名（可中文）；不能包含 `/` 或 `\` |
 | `description` | string | 可选 |
 | `launchType` | string | `immediate`（当前界面启动）\| `homeFirst`（先回桌面） |

@@ -38,7 +38,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 草稿写到**用户当前工作区** `./task_bundle/`；不要把 Skill 安装目录当用户项目。`pack` 默认写出 `<taskName>.zip`（例如 `./计算器计算12加34.zip`）；用户指定了文件名就用用户的。
 
-本 Skill 只在电脑上生成任务包，不在手机上执行任务。交付时告诉用户 zip 在电脑上的完整路径，并说明需要先传到手机，再在 App 底部 **工具 → 任务包** 导入。共享文件夹以任务包页显示的路径为准；自动按键点击的默认路径是 `/sdcard/自动按键点击Agent任务包/`。设备仍连着电脑时，可用 adb 按该路径取回或放回 zip；已经断开时，请用户把 zip 拷回电脑工作区。`taskId` 为 `0` 时导入会新建任务；`taskId` 不是 `0` 且本机仍有该任务时，再导入会先询问是否按 id 覆盖。改导出包时保留 `taskId`，以及步骤、变量、文本组的原有 id。导入后提醒用户人工复查权限、登录（如需要）、找图与节点。
+本 Skill 只在电脑上生成任务包，不在手机上执行任务。交付时告诉用户 zip 在电脑上的完整路径，并说明需要先传到手机，再在 App 底部 **工具 → 任务包** 导入。共享文件夹以任务包页显示的路径为准；自动按键点击的默认路径是 `/sdcard/自动按键点击Agent任务包/`。设备仍连着电脑时，可用 adb 按该路径取回或放回 zip；已经断开时，请用户把 zip 拷回电脑工作区。`taskId` 为 `0` 时导入会新建任务；`taskId` 不是 `0` 且本机仍有该任务时，再导入会先询问按 id 覆盖原任务，还是另存为新任务。改导出包时保留 `taskId`，以及步骤、变量、文本组的原有 id。导入后提醒用户人工复查权限、登录（如需要）、找图与节点。
 
 ## Token 纪律
 
@@ -62,7 +62,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 2. 字段英文 lowerCamelCase。`onSuccess` / `onFail` 必须是对象。
 3. 未开放的 `actionType` 拒绝生成。完整 closed 名单见 [closed-actions.md](references/closed-actions.md)。
 4. 写入 `script.json` 前读 [constraints.md](references/constraints.md)。边界以该页为准。
-5. 改完必须 `validate`；有 error 按报错里的 `hint` / `doc` 修，再 `validate`，通过后才 `pack`。
+5. 改完必须 `validate`；有 error 按报错里的 `hint` / `doc` 修，再 `validate`，通过后才 `pack`。App 导出包（`taskId > 0`）里的 `APP_VALUE` warning 是用户原值，没点名的步骤不要改。
 6. 仅操作用户授权设备。拒绝验证码绕过、支付、盗号、未授权自动化。
 7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 建议带稳定 `nodeId`。
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。

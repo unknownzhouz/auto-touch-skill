@@ -8,6 +8,12 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 - 自动按键点击的默认共享文件夹改为 `/sdcard/自动按键点击Agent任务包/`，与 App 显示名一致
 - The default shared folder for 自动按键点击 is now `/sdcard/自动按键点击Agent任务包/`, matching the App display name
+- App 导出包（`taskId > 0`）的 `validate` / `pack` 进入兼容模式：App 能保存的原值（手势少于 2 点、按下大于间隔、空文本、找色无区域、缺步长、越界坐标、缺 dump 等）降为 `APP_VALUE` warning；导入会失败的问题仍是 error。`--strict` 强制按写作规范
+- App-exported bundles (`taskId > 0`) validate and pack in compatibility mode: values the App can save (one-point gestures, press longer than interval, empty text, color match without a region, missing steps, out-of-bounds points, missing dump, etc.) become `APP_VALUE` warnings; import blockers stay errors. `--strict` forces authoring rules
+- 空文本只报 `text must be non-empty`，不再同时报“只能写一种”
+- Empty text now reports only `text must be non-empty`, not the exclusivity error too
+- 再导入可选「另存为新任务」；覆盖导入不改动其它任务共用的文本组
+- Reimport can save as a new task; overlay import leaves text groups shared with other tasks untouched
 - 安装说明改为优先用产品内导入，克隆到用户级目录作为备选；项目级目录只在需要绑定时使用
 - Install docs now prefer in-product import, with cloning into a user-level directory as the fallback; project-level directories are only for tying the Skill to one repository
 - 用户文档示例改为「打开计算器计算 12+34」，并改写含糊、职责不清的句子；写明 Skill 只在电脑上生成任务包
