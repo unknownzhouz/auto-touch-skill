@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AutoTouch Skill tooling: doctor / devices / info / init / packages / capture / crop / dump-ui / patch / validate / pack."""
+"""自动按键点击 Skill tooling: doctor / devices / info / init / packages / capture / crop / dump-ui / patch / validate / pack."""
 
 from __future__ import annotations
 
@@ -3109,7 +3109,7 @@ def cmd_gesture(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="AutoTouch skill tools")
+    parser = argparse.ArgumentParser(description="自动按键点击 skill tools")
     parser.add_argument("--serial", default=os.environ.get("ADB_SERIAL"), help="adb serial")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

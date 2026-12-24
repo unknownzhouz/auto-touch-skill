@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://autotouch.local/schemas/manifest.schema.json",
-  "title": "AutoTouch Public Manifest v1",
+  "title": "自动按键点击 Public Manifest v1",
   "type": "object",
   "required": ["protocolVersion", "resolution"],
   "additionalProperties": false,

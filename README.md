@@ -1,6 +1,6 @@
 **简体中文** · [English](README.en.md)
 
-# AutoTouch Skill（AI 生成任务包）
+# 自动按键点击 Skill（AI 生成任务包）
 
 这是给 **Grok Build、Cursor、Claude Code、Codex** 使用的 Agent Skill。Agent 在电脑上通过 adb 采集你授权的 Android 手机或模拟器当前页，写出任务包，并打成 zip。配套 Android 应用是 [**自动按键点击**](https://www.pgyer.com/693UZx)，下文简称 **App**。也可以通过应用商店下载使用。
 

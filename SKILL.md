@@ -1,11 +1,11 @@
 ---
 name: auto-touch-skill
 description: >-
-  根据用户授权的 Android 设备采集，生成 AutoTouch 明文任务包 task_bundle
+  根据用户授权的 Android 设备采集，生成自动按键点击明文任务包 task_bundle
   （manifest.json、script.json、images、可选 files），并完成校验与打包。
-  Generates a plaintext AutoTouch task_bundle from authorized Android device
+  Generates a plaintext 自动按键点击 task_bundle from authorized Android device
   capture via ADB, then validates and packs it. Use when the user explicitly
-  asks to create or edit AutoTouch automation scripts, click-image templates,
+  asks to create or edit 自动按键点击 automation scripts, click-image templates,
   click-node or click-text flows, groups/loops, text groups, or pack a task zip.
   Users copy the zip to the phone, then import it in the App under 工具 → 任务包.
   The same page can export a plaintext zip for later Agent edits. Zip filename
@@ -24,7 +24,7 @@ metadata:
 disable-model-invocation: true
 ---
 
-# AutoTouch Task Bundle Skill
+# 自动按键点击 Task Bundle Skill
 
 产出明文 Public Schema 任务包。禁止 Fastjson `@type`、加密分享包、内部 Long id。  
 `SKILL_ROOT` = 含本 `SKILL.md` 的目录。命令一律：

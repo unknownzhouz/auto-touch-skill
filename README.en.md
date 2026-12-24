@@ -1,6 +1,6 @@
 [简体中文](README.md) · **English**
 
-# AutoTouch Skill (AI task bundles)
+# 自动按键点击 Skill (AI task bundles)
 
 This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The Agent uses adb on the computer to capture the current page of an Android phone or emulator you authorize, writes a task bundle, and packs a zip. The companion Android App is [**自动按键点击**](https://www.pgyer.com/693UZx), called **the App** below. You can also install it from an app store.
 

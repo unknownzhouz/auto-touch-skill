@@ -6,6 +6,12 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- Grok Build / Cursor 插件清单补上 App 图标：`assets/logo.png`
+- Grok Build / Cursor plugin manifests now reference the App icon at `assets/logo.png`
+- 用户可见名称从 AutoTouch 改为「自动按键点击」；Skill 目录名、点名方式和仓库地址仍用 `auto-touch-skill`
+- User-facing name changed from AutoTouch to 自动按键点击; skill folder, invoke name, and repository URL stay `auto-touch-skill`
+- Codex 显示名改为「自动按键点击 Skill」；LICENSE 版权署名改为 unknownzhouz
+- Codex display name is now 自动按键点击 Skill; LICENSE copyright is now unknownzhouz
 - 用户文档去掉 `taskId`、协议版本、草稿内部文件名等内部说法，改用导入后能看到、能操作的说明
 - User docs drop internal terms such as `taskId`, protocol version, and draft filenames, and describe what users can see and do after import
 - 写明任务启动类型：先打开应用或从桌面开始用 `homeFirst`（App「从Home启动」），从当前界面开始用 `immediate`（App「自行选择」）

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://autotouch.local/schemas/ir.schema.json",
-  "title": "AutoTouch Public Script v1.1",
+  "title": "自动按键点击 Public Script v1.1",
   "type": "object",
   "required": [
     "protocolVersion",

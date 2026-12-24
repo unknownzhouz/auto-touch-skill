@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight JSON Schema subset used by AutoTouch Skill validate."""
+"""Lightweight JSON Schema subset used by 自动按键点击 Skill validate."""
 
 from __future__ import annotations
 

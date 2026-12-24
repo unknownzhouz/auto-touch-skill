@@ -1,5 +1,5 @@
 {
   "name": "auto-touch-skill",
   "version": "1.0.0",
-  "description": "根据授权 Android 采集生成 AutoTouch 明文任务包。Generate plaintext AutoTouch task bundles from authorized Android capture."
+  "description": "根据授权 Android 采集生成自动按键点击明文任务包。Generate plaintext 自动按键点击 task bundles from authorized Android capture."
 }
