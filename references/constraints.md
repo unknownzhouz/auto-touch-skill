@@ -103,6 +103,11 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 | `clickContinue` / `clickArea` / `clickAreaRandom` `intervalMs` | `100` |
 | `swipe` `duration` | `1000`；`startHoldMs` / `endHoldMs` 写 `0` |
 | `gesture` `duration` | `400`。各点都没写 `durationMs` 时用这个总时长 |
+| `gesture` `reverse` | `false`。只写在独立 `gesture` 动作上 |
+| `gestureMulti` 手指 `delayMs` | `0` |
+| `gestureMulti` 点击 / 连点手指 `duration` | `80` |
+| `gestureMulti` 滑动手指 `duration` | `1000` |
+| `gestureMulti` 轨迹手指 `duration` | `400`。多指手指不要写 `reverse` |
 | `clickImage` / `when.image` `threshold` | `0.85` |
 | `clickColor` `threshold` | `0.95` |
 | `when.color` `threshold` | `0.85` |

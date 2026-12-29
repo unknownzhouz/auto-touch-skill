@@ -42,6 +42,22 @@
         { "type": "swipe", "startX": 540, "startY": 1200, "endX": 300, "endY": 900, "duration": 400 },
         { "type": "swipe", "startX": 540, "startY": 1200, "endX": 780, "endY": 1500, "duration": 400 }
       ]
+    },
+    {
+      "itemType": "action",
+      "id": "act_multi_path",
+      "actionType": "gestureMulti",
+      "fingers": [
+        {
+          "type": "gesture",
+          "points": [
+            { "x": 200, "y": 800 },
+            { "x": 400, "y": 1100 },
+            { "x": 520, "y": 1400 }
+          ]
+        },
+        { "type": "click", "x": 800, "y": 1600 }
+      ]
     }
   ]
 }

@@ -1648,6 +1648,130 @@
         }
       ]
     },
+    "fingerDelayMs": {
+      "type": "number"
+    },
+    "fingerClick": {
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "click"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "duration": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/fingerDelayMs"
+        }
+      }
+    },
+    "fingerSwipe": {
+      "type": "object",
+      "required": [
+        "type",
+        "startX",
+        "startY",
+        "endX",
+        "endY"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "swipe"
+        },
+        "startX": {
+          "type": "number"
+        },
+        "startY": {
+          "type": "number"
+        },
+        "endX": {
+          "type": "number"
+        },
+        "endY": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "number"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/fingerDelayMs"
+        }
+      }
+    },
+    "fingerGesture": {
+      "type": "object",
+      "required": [
+        "type",
+        "points"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "gesture"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 1
+        },
+        "delayMs": {
+          "$ref": "#/$defs/fingerDelayMs"
+        }
+      }
+    },
+    "fingerClickContinue": {
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y",
+        "clickCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "clickContinue"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "clickCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intervalMs": {
+          "type": "number"
+        },
+        "duration": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/fingerDelayMs"
+        }
+      }
+    },
     "actionGestureMulti": {
       "type": "object",
       "required": [
@@ -1691,7 +1815,20 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "object"
+            "oneOf": [
+              {
+                "$ref": "#/$defs/fingerClick"
+              },
+              {
+                "$ref": "#/$defs/fingerSwipe"
+              },
+              {
+                "$ref": "#/$defs/fingerGesture"
+              },
+              {
+                "$ref": "#/$defs/fingerClickContinue"
+              }
+            ]
           }
         }
       }

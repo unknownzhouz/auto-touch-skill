@@ -87,6 +87,7 @@ MIN_AREA_STEP = 1
 DEFAULT_CLICK_INTERVAL_MS = 100
 DEFAULT_CLICK_DURATION_MS = 80
 DEFAULT_SWIPE_DURATION_MS = 1000
+DEFAULT_GESTURE_DURATION_MS = 400
 DEFAULT_IMAGE_THRESHOLD = 0.85
 DEFAULT_CLICK_COLOR_THRESHOLD = 0.95
 DEFAULT_CONDITION_COLOR_THRESHOLD = 0.85
@@ -2650,7 +2651,7 @@ def _fill_action_defaults(node: dict[str, Any]) -> None:
         _setdefault(node, "startHoldMs", 0)
         _setdefault(node, "endHoldMs", 0)
     elif action_type == "gesture":
-        _setdefault(node, "duration", 400)
+        _setdefault(node, "duration", DEFAULT_GESTURE_DURATION_MS)
         _setdefault(node, "reverse", False)
     elif action_type == "gestureMulti":
         fingers = node.get("fingers")
@@ -2716,7 +2717,8 @@ def _fill_finger_defaults(finger: dict[str, Any]) -> None:
         _setdefault(finger, "intervalMs", DEFAULT_CLICK_INTERVAL_MS)
         _setdefault(finger, "duration", DEFAULT_CLICK_DURATION_MS)
     elif kind == "gesture":
-        _setdefault(finger, "reverse", False)
+        # reverse 只属于独立 gesture 动作。多指 MultiGesture 没有反向回放。
+        _setdefault(finger, "duration", DEFAULT_GESTURE_DURATION_MS)
 
 
 def _fill_item_defaults(node: Any) -> None:
@@ -2771,6 +2773,12 @@ def cmd_pack(args: argparse.Namespace) -> int:
         print("refusing to pack; use --force to override", file=sys.stderr)
         return 1
     apply_bundle_defaults(bundle)
+    filled_issues = validate_bundle(bundle, strict=getattr(args, "strict", False))
+    filled_errors = [i for i in filled_issues if i["level"] == "error"]
+    if filled_errors and not args.force:
+        _print_issues(filled_errors)
+        print("refusing to pack; filled defaults failed validation", file=sys.stderr)
+        return 1
     out = resolve_pack_output(bundle, args.output)
     if out.suffix.lower() != ".zip":
         _print_issues([_err(f"pack output must end with .zip: {out}")])

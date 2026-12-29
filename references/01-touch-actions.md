@@ -57,7 +57,7 @@
 |------|------|------|
 | `points` | 是 | 写作至少 2 个 `{x,y,durationMs?}`；各点 `durationMs` 之和 ≤ 60000。只有 1 个点时 App 仍可导入，运行会失败 |
 | `duration` | 否 | 总时长。用户没写且各点也没写 `durationMs` 时写入 `400` |
-| `reverse` | 否 | 反向回放。用户没写时写入 `false` |
+| `reverse` | 否 | 反向回放。只用于独立 `gesture` 动作。用户没写时写入 `false` |
 
 第一个点的 `durationMs` 导入后会被置 `0`，时长从第二个点开始累计。用 `tool.py gesture --points "x,y;x,y"` 生成点列。
 
@@ -69,7 +69,7 @@
 |--------|------|
 | `click` | `x,y` + 可选 `duration` `delayMs` |
 | `swipe` | `startX,startY,endX,endY` + 可选 `duration` `delayMs` |
-| `gesture` | `points` + 可选 `duration` `delayMs` |
+| `gesture` | `points` + 可选 `duration` `delayMs`。多指轨迹没有 `reverse` |
 | `clickContinue` | `x,y,clickCount` + 可选 `intervalMs` `duration` `delayMs` |
 
-`delayMs` 控制该手指起步时机。双指缩放：两根 `swipe` 同时从中心向外或向内。
+`delayMs` 控制该手指起步时机，用户没写时写入 `0`。手指 `duration` 省略时：点击 / 连点写 `80`，滑动写 `1000`，轨迹写 `400`。双指缩放：两根 `swipe` 同时从中心向外或向内。

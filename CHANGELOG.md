@@ -6,6 +6,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 ## Unreleased
 
+- `pack` 不再给多指 `gesture` 手指写入 `reverse`。该字段只属于独立 `gesture` 动作；多指轨迹会补 `duration: 400` 和 `delayMs: 0`。补默认值后会再校验一次，避免打出 App 拒收的包
+- `pack` no longer writes `reverse` on multi-touch `gesture` fingers. That field belongs only to standalone `gesture` actions; multi-touch paths get `duration: 400` and `delayMs: 0`. Defaults are validated again so pack cannot emit a zip the App rejects
 - 标题和描述统一用「自动按键点击」和「任务包」；GitHub 简介、插件描述、SKILL 标题不再写 AutoTouch、明文、Public Schema
 - Titles and descriptions now use 自动按键点击 and 任务包; GitHub About, plugin descriptions, and the SKILL title no longer say AutoTouch, plaintext, or Public Schema
 - Grok Build / Cursor 插件清单补上 App 图标：`assets/logo.png`

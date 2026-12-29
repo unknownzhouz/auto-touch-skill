@@ -1259,6 +1259,41 @@ class ToolingTest(unittest.TestCase):
             self.assertEqual(script["items"][3]["duration"], 1000)
             self.assertTrue(out.is_file())
 
+    def test_pack_gesture_multi_finger_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "area-continue", bundle)
+            before = run_tool("validate", str(bundle))
+            self.assertEqual(before.returncode, 0, before.stdout + before.stderr)
+            out = Path(tmp) / "multi.zip"
+            packed = run_tool("pack", str(bundle), "-o", str(out))
+            self.assertEqual(packed.returncode, 0, packed.stdout + packed.stderr)
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            path_action = next(item for item in script["items"] if item["id"] == "act_multi_path")
+            gesture_finger = path_action["fingers"][0]
+            click_finger = path_action["fingers"][1]
+            self.assertEqual(gesture_finger["type"], "gesture")
+            self.assertNotIn("reverse", gesture_finger)
+            self.assertEqual(gesture_finger["duration"], 400)
+            self.assertEqual(gesture_finger["delayMs"], 0)
+            self.assertEqual(click_finger["duration"], 80)
+            self.assertEqual(click_finger["delayMs"], 0)
+            after = run_tool("validate", str(bundle))
+            self.assertEqual(after.returncode, 0, after.stdout + after.stderr)
+            self.assertTrue(out.is_file())
+
+    def test_gesture_multi_finger_rejects_reverse(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(EXAMPLES / "area-continue", bundle)
+            script = json.loads((bundle / "script.json").read_text(encoding="utf-8"))
+            path_action = next(item for item in script["items"] if item["id"] == "act_multi_path")
+            path_action["fingers"][0]["reverse"] = False
+            (bundle / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            proc = run_tool("validate", str(bundle))
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("reverse", proc.stdout + proc.stderr)
+
 
 class AppExportCompatTest(unittest.TestCase):
     """App 导出包（taskId > 0）里 App 能保存的宽松值降为 warning，导入会失败的问题仍是 error。"""
