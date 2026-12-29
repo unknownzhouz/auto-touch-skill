@@ -78,7 +78,7 @@ App 导入更宽：手势不足 2 点、贴边坐标、阈值 100%、按下时�
 | `http.timeoutMs` | 省略或 `0` 表示走原生默认；填写时须 `1 ~ 50000` |
 | `script.timeoutMs` | `>= 1` |
 | `script` | `code` 与 `scriptPath` 只能写一个；代码不超过 32KB，与 App 脚本编辑一致 |
-| `when.items` | 写作至少 `1` 条；只用 `all` / `any`。原生条件列表可保存空数组 |
+| `when.items` | 写作至少 `1` 条；`match` 用 `all` / `any` / `expr`。`expr` 只含 1 起的序号、`&`、`\|`、括号，序号不超出 `items`。原生条件列表可保存空数组 |
 | `when.*.checkCount` / `checkIntervalMs` | 与动作相同，写成整数 / 数字。条件省略时分别按 `1` 和 `500` |
 
 HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求且仅本地使用。

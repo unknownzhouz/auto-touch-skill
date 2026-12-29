@@ -1,11 +1,17 @@
 # Changelog
 
-Skill 版本与 `protocolVersion` 分开记录。当前 Skill 为 `1.0.0`，协议固定为 `1.1`。
+Skill 版本与 `protocolVersion` 分开记录。当前 Skill 为 `1.1.0`，协议固定为 `1.1`。
 
-Skill version is tracked separately from `protocolVersion`. Current skill version is `1.0.0`; protocol stays `1.1`.
+Skill version is tracked separately from `protocolVersion`. Current skill version is `1.1.0`; protocol stays `1.1`.
 
 ## Unreleased
 
+- 开放 15 种动作：`slide` `mergeSlide` `clickFeature` `gestureGroup` `multiJump` `globalMonitor` `countdown` `listenNotify` `dialogTip` `excelRead` `excelWrite` `email` `shareFile` `playSound` `ai`，字段见新分册 `references/06-more-actions.md`，样例 `examples/ext-actions`
+- Opened 15 action types (listed above); field reference in `references/06-more-actions.md`, example in `examples/ext-actions`
+- `key` 支持 `count` `intervalMs`；`http` 支持 `parses` `retryCount` `raw`，`body` 可写字符串；`when` 支持 `match: "expr"` + `expr` 公式
+- `key` gains `count` / `intervalMs`; `http` gains `parses` / `retryCount` / `raw` and string `body`; `when` supports `match: "expr"` with `expr`
+- closed 名单只剩 `matchSlide` `timer` `remote` `subJob` 等
+- Closed list now only covers `matchSlide`, `timer`, `remote`, `subJob` and a few point/parse variants
 - `pack` 不再给多指 `gesture` 手指写入 `reverse`。该字段只属于独立 `gesture` 动作；多指轨迹会补 `duration: 400` 和 `delayMs: 0`。补默认值后会再校验一次，避免打出 App 拒收的包
 - `pack` no longer writes `reverse` on multi-touch `gesture` fingers. That field belongs only to standalone `gesture` actions; multi-touch paths get `duration: 400` and `delayMs: 0`. Defaults are validated again so pack cannot emit a zip the App rejects
 - 标题和描述统一用「自动按键点击」和「任务包」；GitHub 简介、插件描述、SKILL 标题不再写 AutoTouch、明文、Public Schema

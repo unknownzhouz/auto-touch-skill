@@ -18,5 +18,6 @@
 | [extract-node](extract-node/) | `extract.mode=node`，建议带 dump 的 `nodeId` |
 | [extract-ocr](extract-ocr/) | `extract.mode=ocr`，建议写 `ocrMode` |
 | [device-ops](device-ops/) | `toast` `openWeb` `volume` `vibrate` `script` 等设备动作 |
+| [ext-actions](ext-actions/) | 06 分册全部动作：拖拽、手势组、分流、全局监听、表单、Excel、邮件、AI 等 |
 
 校验：`python3 scripts/tool.py validate examples/<name>`

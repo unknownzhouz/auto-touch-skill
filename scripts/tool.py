@@ -54,6 +54,22 @@ OPEN_ACTION_TYPES = frozenset(
         "extract",
         "http",
         "script",
+        # 2.0 起开放
+        "slide",
+        "mergeSlide",
+        "clickFeature",
+        "gestureGroup",
+        "globalMonitor",
+        "listenNotify",
+        "countdown",
+        "multiJump",
+        "dialogTip",
+        "excelRead",
+        "excelWrite",
+        "email",
+        "shareFile",
+        "playSound",
+        "ai",
     }
 )
 NODE_DEPTH_RE = re.compile(r"^\d+(?:-\d+)?$")
@@ -104,6 +120,11 @@ MAX_HTTP_TIMEOUT_MS = 50_000
 WARN_IMAGE_BYTES = 2_000_000
 DEFAULT_RETRY_INTERVAL_MS = 100
 FLOW_TYPES = frozenset({"next", "stop", "pause", "goto"})
+MONITOR_FLOW_TYPES = FLOW_TYPES | {"stopMonitor"}
+POINT_TYPES = frozenset({"fixed", "var", "move", "image", "text", "color", "node"})
+AI_PROVIDERS = ("deepseek", "glm", "doubao", "qwen", "kimi", "custom")
+AI_FORMATS = ("openai", "claude", "gemini", "openaiResponses")
+MAX_PLAY_SOUND_PRESET = 5
 COMMON_KEYS = frozenset(
     {"itemType", "id", "name", "delayMs", "loop", "onSuccess", "onFail", "enabled", "when"}
 )
@@ -125,7 +146,7 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
     "inputText": frozenset({"text", "textGroup", "varId", "replace"}) | ARRAY_INDEX_KEYS,
     "openApp": frozenset({"packageName", "appName"}),
     "closeApp": frozenset({"packageName", "appName"}),
-    "key": frozenset({"keyCode"}),
+    "key": frozenset({"keyCode", "count", "intervalMs"}),
     "toast": frozenset({"text", "durationMs", "waitFinish"}),
     "clickImage": frozenset({"imagePath", "varId", "threshold"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
     "clickContinue": frozenset({"x", "y", "varId", "clickCount", "intervalMs", "duration"}),
@@ -154,8 +175,27 @@ ACTION_KEYS: dict[str, frozenset[str]] = {
             "nodeIndex", "ocrMode", "timeFormat",
         }
     ) | SEARCH_REGION_KEYS | ARRAY_INDEX_KEYS,
-    "http": frozenset({"method", "url", "headers", "params", "body", "contentType", "saveTo", "timeoutMs"}),
+    "http": frozenset(
+        {"method", "url", "headers", "params", "body", "contentType", "saveTo", "timeoutMs", "parses", "retryCount", "raw"}
+    ),
     "script": frozenset({"code", "scriptPath", "timeoutMs"}),
+    "slide": frozenset({"start", "end", "via", "duration", "checkCount", "checkIntervalMs"}),
+    "mergeSlide": frozenset({"target", "duration", "startHoldMs", "endHoldMs", "checkCount", "checkIntervalMs"}),
+    "clickFeature": frozenset({"imagePath", "varId", "threshold"}) | SEARCH_REGION_KEYS | RETRY_KEYS,
+    "gestureGroup": frozenset({"mode", "count", "items"}),
+    "globalMonitor": frozenset({"mode", "sync", "checkIntervalMs", "monitors"}),
+    "listenNotify": frozenset({"text", "varId", "source", "matchMode", "timeoutSec", "clickNotify"}),
+    "countdown": frozenset({"durationMs", "varId", "then", "showUi"}),
+    "multiJump": frozenset({"items", "checkCount", "checkIntervalMs"}),
+    "dialogTip": frozenset({"title", "content", "tabs", "autoCloseMs"}),
+    "excelRead": frozenset({"path", "format", "row", "rowMode", "cols"}),
+    "excelWrite": frozenset({"path", "format", "row", "rowMode", "cols"}),
+    "email": frozenset({"from", "authCode", "smtpHost", "smtpPort", "ssl", "to", "subject", "content"}),
+    "shareFile": frozenset({"path"}),
+    "playSound": frozenset({"source", "sound", "url", "text", "count", "intervalMs", "waitFinish"}),
+    "ai": frozenset(
+        {"provider", "model", "apiKey", "question", "images", "mode", "saveTo", "parses", "customUrl", "apiFormat", "headers", "compress"}
+    ),
 }
 SCRIPT_KEYS = frozenset(
     {
@@ -846,26 +886,39 @@ def _check_when(
     declared_names: set[str] | None = None,
     declared_vars: dict[str, str] | None = None,
     declared_values: dict[str, Any] | None = None,
+    base: str | None = None,
+    owner_keys: frozenset[str] = frozenset(),
+    item_extra_keys: frozenset[str] = frozenset(),
 ) -> None:
+    """`{match, items, expr?}`：when、全局监听项共用；multiJump 的条件项额外允许 then。"""
+    base = base or f"{nid}.when"
     if not isinstance(when, dict):
-        issues.append(_err(f"{nid}.when must be object"))
+        issues.append(_err(f"{base} must be object"))
         return
-    extra = sorted(set(when) - {"match", "items"})
+    extra = sorted(set(when) - {"match", "items", "expr"} - owner_keys)
     if extra:
-        issues.append(_err(f"{nid}.when unknown fields {extra}"))
-    if when.get("match") not in (None, "all", "any"):
-        issues.append(_err(f"{nid}.when.match must be all|any"))
+        issues.append(_err(f"{base} unknown fields {extra}"))
+    match = when.get("match")
+    if match not in (None, "all", "any", "expr"):
+        issues.append(_err(f"{base}.match must be all|any|expr"))
     items = when.get("items")
     if not isinstance(items, list):
-        issues.append(_err(f"{nid}.when.items must be array"))
+        issues.append(_err(f"{base}.items must be array"))
         return
     if not items:
-        issues.append(_warn(f"{nid}.when.items empty; native condition list can be saved empty"))
-    for idx, item in enumerate(items):
-        label = f"{nid}.when.items[{idx}]"
-        if not isinstance(item, dict):
+        issues.append(_warn(f"{base}.items empty; native condition list can be saved empty"))
+    if match == "expr":
+        problem = _check_expr(when.get("expr"), len(items))
+        if problem:
+            issues.append(_err(f"{base}.expr {problem}"))
+    elif "expr" in when:
+        issues.append(_err(f"{base}.expr only allowed when match=expr"))
+    for idx, raw_item in enumerate(items):
+        label = f"{base}.items[{idx}]"
+        if not isinstance(raw_item, dict):
             issues.append(_err(f"{label} must be object"))
             continue
+        item = {k: v for k, v in raw_item.items() if k not in item_extra_keys}
         typ = item.get("type")
         if typ == "image":
             extra_i = sorted(
@@ -982,6 +1035,120 @@ def _check_when(
             thr = item.get("threshold")
             if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
                 issues.append(_err(f"{label}.threshold must be 0.5~1.0"))
+
+
+def _check_expr(expr: Any, count: int) -> str | None:
+    """条件公式：数字是 items 序号（从 1 开始），& 并且，| 或者，括号分组。返回错误或 None。"""
+    if not isinstance(expr, str) or not expr.strip():
+        return 'required when match=expr, e.g. "1&(2|3)"'
+    tokens: list[str] = []
+    i = 0
+    while i < len(expr):
+        c = expr[i]
+        if c.isspace():
+            i += 1
+        elif c in "()&|":
+            tokens.append(c)
+            i += 1
+        elif c.isdigit():
+            j = i
+            while j < len(expr) and expr[j].isdigit():
+                j += 1
+            num = int(expr[i:j])
+            if not 1 <= num <= count:
+                return f"refers to {num}, but there are only {count} items"
+            tokens.append("n")
+            i = j
+        else:
+            return f"may only contain numbers, &, |, parentheses; got {c!r}"
+    pos = 0
+
+    def primary() -> bool:
+        nonlocal pos
+        if pos >= len(tokens):
+            return False
+        if tokens[pos] == "n":
+            pos += 1
+            return True
+        if tokens[pos] == "(":
+            pos += 1
+            if not disj() or pos >= len(tokens) or tokens[pos] != ")":
+                return False
+            pos += 1
+            return True
+        return False
+
+    def conj() -> bool:
+        nonlocal pos
+        if not primary():
+            return False
+        while pos < len(tokens) and tokens[pos] == "&":
+            pos += 1
+            if not primary():
+                return False
+        return True
+
+    def disj() -> bool:
+        nonlocal pos
+        if not conj():
+            return False
+        while pos < len(tokens) and tokens[pos] == "|":
+            pos += 1
+            if not conj():
+                return False
+        return True
+
+    if not disj() or pos != len(tokens):
+        return "is not a complete formula (check operators and parentheses)"
+    return None
+
+
+def _check_ms_pair(node: dict[str, Any], key: str, label: str, issues: list[dict[str, str]], min_ms: float = 0) -> None:
+    if key in node:
+        _check_delay_or_duration(node.get(key), f"{label}.{key}", issues, min_ms=min_ms, max_ms=MAX_GESTURE_MS)
+
+
+def _check_bool(node: dict[str, Any], key: str, label: str, issues: list[dict[str, str]]) -> None:
+    if key in node and not isinstance(node.get(key), bool):
+        issues.append(_err(f"{label}.{key} must be boolean"))
+
+
+def _check_pos_int(node: dict[str, Any], key: str, label: str, issues: list[dict[str, str]]) -> None:
+    if key not in node:
+        return
+    value = node.get(key)
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        issues.append(_err(f"{label}.{key} must be integer >= 1"))
+
+
+def _check_parses(raw: Any, label: str, declared_vars: dict[str, str], issues: list[dict[str, str]]) -> None:
+    if raw is None:
+        return
+    if not isinstance(raw, list):
+        issues.append(_err(f"{label} must be array"))
+        return
+    for idx, item in enumerate(raw):
+        item_label = f"{label}[{idx}]"
+        if not isinstance(item, dict):
+            issues.append(_err(f"{item_label} must be object"))
+            continue
+        extra = sorted(set(item) - {"path", "saveTo", "mode", "urlDecode"})
+        if extra:
+            issues.append(_err(f"{item_label} unknown fields {extra}"))
+        if not isinstance(item.get("path"), str):
+            issues.append(_err(f"{item_label}.path required (JSON path like data.list[0].name; \"\" for whole body)"))
+        _check_declared_var(item.get("saveTo"), f"{item_label}.saveTo", declared_vars, issues, allowed={"text", "number", "textArray", "numberArray"})
+        if item.get("mode") not in (None, "replace", "append"):
+            issues.append(_err(f"{item_label}.mode must be replace|append"))
+        _check_bool(item, "urlDecode", item_label, issues)
+
+
+def _check_rel_path(node: dict[str, Any], label: str, issues: list[dict[str, str]]) -> None:
+    path = node.get("path")
+    if not isinstance(path, str) or not path.strip():
+        issues.append(_err(f"{label}.path required (relative to phone storage root, e.g. Download/data.xlsx)"))
+    elif path.startswith("/") or ".." in path:
+        issues.append(_err(f"{label}.path must be relative to phone storage root, no leading / or .."))
 
 
 def click_node_draft(node: dict[str, Any]) -> dict[str, Any] | None:
@@ -1526,6 +1693,412 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
         elif "target" in val:
             issues.append(_err(f"{nid}.{key}: target only allowed when type=goto"))
 
+    def check_nested_flow(val: Any, label: str, allowed: frozenset[str]) -> None:
+        if not isinstance(val, dict):
+            issues.append(_err(f'{label} must be object e.g. {{"type":"next"}}'))
+            return
+        extra = sorted(set(val) - {"type", "target"})
+        if extra:
+            issues.append(_err(f"{label} unknown fields {extra}"))
+        typ = val.get("type")
+        if typ not in allowed:
+            issues.append(_err(f"{label}.type must be {'|'.join(sorted(allowed))}"))
+            return
+        if typ == "goto":
+            target = val.get("target")
+            if not isinstance(target, str) or target not in ids:
+                issues.append(_err(f"{label}.target dangling: {target!r}"))
+        elif "target" in val:
+            issues.append(_err(f"{label}: target only allowed when type=goto"))
+
+    def check_conditions(owner: dict[str, Any], nid: str, base: str, owner_keys: frozenset[str] = frozenset(), item_extra: frozenset[str] = frozenset()) -> None:
+        _check_when(
+            owner, nid, width, height, bundle, referenced_images, issues,
+            declared_var_names, declared_vars, declared_var_values,
+            base=base, owner_keys=owner_keys, item_extra_keys=item_extra,
+        )
+
+    def check_point(raw: Any, label: str, allowed: frozenset[str]) -> None:
+        if not isinstance(raw, dict):
+            issues.append(_err(f'{label} must be a point object e.g. {{"type":"fixed","x":100,"y":200}}'))
+            return
+        typ = raw.get("type")
+        if typ not in allowed:
+            issues.append(_err(f"{label}.type must be {'|'.join(sorted(allowed))}"))
+            return
+        common = {"type", "holdMs"} if typ == "move" else {"type", "holdMs", "offsetX", "offsetY"}
+        keys_by_type = {
+            "fixed": {"x", "y"},
+            "var": {"varId"},
+            "move": {"dx", "dy"},
+            "image": {"imagePath", "varId", "threshold"} | SEARCH_REGION_KEYS,
+            "text": {"text", "varId", "matchMode", "matchIndex", "ocrMode"} | SEARCH_REGION_KEYS,
+            "color": {"color", "threshold", "x", "y"} | SEARCH_REGION_KEYS,
+            "node": set(NODE_KEYS),
+        }
+        extra = sorted(set(raw) - common - keys_by_type[typ])
+        if extra:
+            issues.append(_err(f"{label} unknown fields {extra}"))
+        if typ == "fixed":
+            _xy_in_screen(raw.get("x"), raw.get("y"), width, height, label, issues)
+        elif typ == "var":
+            _check_declared_var(raw.get("varId"), f"{label}.varId", declared_vars, issues, expect="position")
+        elif typ == "move":
+            if not _is_number(raw.get("dx")) or not _is_number(raw.get("dy")):
+                issues.append(_err(f"{label}: move requires dx and dy (pixels relative to previous point)"))
+        elif typ == "image":
+            _check_image_or_var(raw, label, bundle, referenced_images, declared_vars, issues)
+            _check_search_region(raw, label, width, height, declared_vars, issues)
+        elif typ == "text":
+            has_var = _is_var_id(raw.get("varId"))
+            has_text = isinstance(raw.get("text"), str) and bool(raw.get("text"))
+            if has_var == has_text:
+                issues.append(_err(f"{label}: use only one of text or varId"))
+            if has_var:
+                _check_declared_var(raw.get("varId"), f"{label}.varId", declared_vars, issues, allowed={"text", "number"})
+            else:
+                _check_var_interp(raw.get("text"), f"{label}.text", declared_var_names, issues)
+            if raw.get("matchMode") not in (None, "exact", "contains", "similar"):
+                issues.append(_err(f"{label}.matchMode must be exact|contains|similar"))
+            if "matchIndex" in raw and (not isinstance(raw.get("matchIndex"), int) or isinstance(raw.get("matchIndex"), bool)):
+                issues.append(_err(f"{label}.matchIndex must be integer"))
+            _check_search_region(raw, label, width, height, declared_vars, issues)
+            _check_ocr_mode(raw, label, issues, ocr_path=True, allowed=OCR_MODE_EXTRACT)
+        elif typ == "color":
+            if not isinstance(raw.get("color"), str) or not COLOR_RE.match(raw.get("color") or ""):
+                issues.append(_err(f"{label}.color must be #RRGGBB"))
+            if "x" in raw or "y" in raw:
+                _xy_in_screen(raw.get("x"), raw.get("y"), width, height, label, issues)
+            _check_search_region(raw, label, width, height, declared_vars, issues)
+            _check_color_target(raw, label, issues)
+        elif typ == "node":
+            _check_node_fields(
+                raw, label, issues, True, allow_interp=True, declared_names=declared_var_names,
+                declared_vars=declared_vars, declared_values=declared_var_values,
+            )
+            _check_node_interp(raw, label, declared_var_names, issues)
+        if "threshold" in raw:
+            thr = raw.get("threshold")
+            if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
+                issues.append(_err(f"{label}.threshold must be 0.5~1.0"))
+        _check_ms_pair(raw, "holdMs", label, issues)
+        for key in ("offsetX", "offsetY"):
+            if key in raw and not _is_number(raw.get(key)):
+                issues.append(_err(f"{label}.{key} must be pixels"))
+
+    def check_ext_action(node: dict[str, Any], nid: str, action_type: str) -> None:
+        if action_type == "slide":
+            check_point(node.get("start"), f"{nid}.start", POINT_TYPES - {"move"})
+            via = node.get("via")
+            if via is not None:
+                if not isinstance(via, list):
+                    issues.append(_err(f"{nid}.via must be array of points"))
+                else:
+                    for idx, point in enumerate(via):
+                        check_point(point, f"{nid}.via[{idx}]", POINT_TYPES)
+            check_point(node.get("end"), f"{nid}.end", POINT_TYPES)
+            _check_ms_pair(node, "duration", nid, issues, min_ms=1)
+            _check_retry(node, nid, issues)
+        elif action_type == "mergeSlide":
+            check_point(node.get("target"), f"{nid}.target", frozenset({"image", "text", "node"}))
+            _check_ms_pair(node, "duration", nid, issues, min_ms=1)
+            _check_ms_pair(node, "startHoldMs", nid, issues)
+            _check_ms_pair(node, "endHoldMs", nid, issues)
+            _check_retry(node, nid, issues)
+        elif action_type == "clickFeature":
+            _check_image_or_var(node, nid, bundle, referenced_images, declared_vars, issues)
+            _check_search_region(node, nid, width, height, declared_vars, issues)
+            if "threshold" in node:
+                thr = node.get("threshold")
+                if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
+                    issues.append(_err(f"{nid}.threshold must be 0.5~1.0"))
+            _check_retry(node, nid, issues)
+        elif action_type == "gestureGroup":
+            if node.get("mode") not in (None, "sequence", "random"):
+                issues.append(_err(f"{nid}.mode must be sequence|random"))
+            sub = node.get("items")
+            if not isinstance(sub, list) or not sub:
+                issues.append(_err(f"{nid}.items must be non-empty array"))
+                return
+            _check_pos_int(node, "count", nid, issues)
+            for idx, item in enumerate(sub):
+                label = f"{nid}.items[{idx}]"
+                if not isinstance(item, dict):
+                    issues.append(_err(f"{label} must be object"))
+                    continue
+                base = {"type", "name", "delayMs"}
+                kind = item.get("type")
+                if kind == "click":
+                    _check_unknown_keys(item, frozenset(base | {"x", "y", "varId", "duration"}), label, issues)
+                    if _is_var_id(item.get("varId")):
+                        if "x" in item or "y" in item:
+                            issues.append(_err(f"{label}: use only one of x+y or varId"))
+                        _check_declared_var(item.get("varId"), f"{label}.varId", declared_vars, issues, expect="position")
+                    else:
+                        _xy_in_screen(item.get("x"), item.get("y"), width, height, label, issues)
+                    if "duration" in item:
+                        _check_delay_or_duration(item.get("duration"), f"{label}.duration", issues, max_ms=MAX_GESTURE_MS)
+                elif kind == "swipe":
+                    _check_unknown_keys(item, frozenset(base | {"startX", "startY", "endX", "endY", "duration", "startHoldMs", "endHoldMs"}), label, issues)
+                    _xy_in_screen(item.get("startX"), item.get("startY"), width, height, f"{label}.start", issues)
+                    _xy_in_screen(item.get("endX"), item.get("endY"), width, height, f"{label}.end", issues)
+                elif kind == "gesture":
+                    _check_unknown_keys(item, frozenset(base | {"points", "duration"}), label, issues)
+                    pts = item.get("points")
+                    if not isinstance(pts, list) or len(pts) < 2:
+                        issues.append(_err(f"{label}.points must be array with >= 2 points"))
+                    else:
+                        _check_gesture_points(pts, width, height, label, issues)
+                else:
+                    issues.append(_err(f"{label}.type must be click|swipe|gesture"))
+                if "delayMs" in item:
+                    _check_delay_or_duration(item.get("delayMs"), f"{label}.delayMs", issues)
+        elif action_type == "globalMonitor":
+            mode = node.get("mode", "start")
+            if mode not in ("start", "stop"):
+                issues.append(_err(f"{nid}.mode must be start|stop"))
+            _check_bool(node, "sync", nid, issues)
+            if "checkIntervalMs" in node and not _is_number(node.get("checkIntervalMs")):
+                issues.append(_err(f"{nid}.checkIntervalMs must be number"))
+            monitors = node.get("monitors")
+            if mode == "stop":
+                if monitors is not None:
+                    issues.append(_err(f"{nid}: mode=stop must not have monitors"))
+                return
+            if not isinstance(monitors, list) or not monitors:
+                issues.append(_err(f"{nid}.monitors must be non-empty array when mode=start"))
+                return
+            for idx, monitor in enumerate(monitors):
+                label = f"{nid}.monitors[{idx}]"
+                if not isinstance(monitor, dict):
+                    issues.append(_err(f"{label} must be object"))
+                    continue
+                _check_bool(monitor, "enabled", label, issues)
+                check_conditions(monitor, nid, label, owner_keys=frozenset({"name", "enabled", "then"}))
+                if "then" not in monitor:
+                    issues.append(_err(f"{label}.then required (what to do when matched)"))
+                else:
+                    check_nested_flow(monitor.get("then"), f"{label}.then", MONITOR_FLOW_TYPES)
+        elif action_type == "listenNotify":
+            source = node.get("source", "text")
+            if source == "text":
+                has_var = _is_var_id(node.get("varId"))
+                has_text = isinstance(node.get("text"), str) and bool(node.get("text"))
+                if has_var == has_text:
+                    issues.append(_err(f"{nid}: use only one of text or varId"))
+                if has_var:
+                    _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, allowed={"text", "number"})
+            elif source == "clipboard":
+                if "text" in node or "varId" in node:
+                    issues.append(_err(f"{nid}: source=clipboard must not have text/varId"))
+            else:
+                issues.append(_err(f"{nid}.source must be text|clipboard"))
+            if node.get("matchMode") not in (None, "contains", "exact"):
+                issues.append(_err(f"{nid}.matchMode must be contains|exact"))
+            _check_pos_int(node, "timeoutSec", nid, issues)
+            _check_bool(node, "clickNotify", nid, issues)
+        elif action_type == "countdown":
+            has_var = "varId" in node
+            has_ms = "durationMs" in node
+            if has_var == has_ms:
+                issues.append(_err(f"{nid}: use only one of durationMs or varId"))
+            if has_var:
+                _check_declared_var(node.get("varId"), f"{nid}.varId", declared_vars, issues, expect="time")
+            if has_ms and (not isinstance(node.get("durationMs"), int) or isinstance(node.get("durationMs"), bool) or node["durationMs"] < 0):
+                issues.append(_err(f"{nid}.durationMs must be integer >= 0"))
+            if "then" in node:
+                check_nested_flow(node.get("then"), f"{nid}.then", frozenset({"pause", "stop", "goto"}))
+            _check_bool(node, "showUi", nid, issues)
+        elif action_type == "multiJump":
+            sub = node.get("items")
+            if not isinstance(sub, list) or not sub:
+                issues.append(_err(f"{nid}.items must be non-empty array of conditions with then"))
+            else:
+                check_conditions({"items": sub}, nid, f"{nid}", item_extra=frozenset({"then"}))
+                for idx, item in enumerate(sub):
+                    if isinstance(item, dict):
+                        if "then" not in item:
+                            issues.append(_err(f"{nid}.items[{idx}].then required"))
+                        else:
+                            check_nested_flow(item.get("then"), f"{nid}.items[{idx}].then", FLOW_TYPES)
+            _check_retry(node, nid, issues)
+        elif action_type == "dialogTip":
+            has_content = "content" in node
+            tabs = node.get("tabs")
+            if has_content == (tabs is not None):
+                issues.append(_err(f"{nid}: use only one of content (plain text) or tabs (form)"))
+            if "autoCloseMs" in node and (not _is_number(node.get("autoCloseMs")) or node["autoCloseMs"] < 0):
+                issues.append(_err(f"{nid}.autoCloseMs must be number >= 0"))
+            if has_content:
+                _check_var_interp(node.get("content"), f"{nid}.content", declared_var_names, issues)
+            if tabs is None:
+                return
+            if not isinstance(tabs, list) or not tabs:
+                issues.append(_err(f"{nid}.tabs must be non-empty array"))
+                return
+            for t_idx, tab in enumerate(tabs):
+                t_label = f"{nid}.tabs[{t_idx}]"
+                if not isinstance(tab, dict):
+                    issues.append(_err(f"{t_label} must be object"))
+                    continue
+                _check_unknown_keys(tab, frozenset({"name", "fields"}), t_label, issues)
+                fields = tab.get("fields")
+                if not isinstance(fields, list) or not fields:
+                    issues.append(_err(f"{t_label}.fields must be non-empty array"))
+                    continue
+                for f_idx, field in enumerate(fields):
+                    f_label = f"{t_label}.fields[{f_idx}]"
+                    if not isinstance(field, dict):
+                        issues.append(_err(f"{f_label} must be object"))
+                        continue
+                    kind = field.get("type")
+                    if kind == "input":
+                        _check_unknown_keys(field, frozenset({"type", "title", "varId", "showDefault", "singleLine"}), f_label, issues)
+                        _check_declared_var(field.get("varId"), f"{f_label}.varId", declared_vars, issues, allowed={"text", "number"})
+                    elif kind == "single":
+                        _check_unknown_keys(field, frozenset({"type", "title", "varId", "options", "style", "singleLine"}), f_label, issues)
+                        _check_declared_var(field.get("varId"), f"{f_label}.varId", declared_vars, issues, allowed={"text", "number"})
+                        if field.get("style") not in (None, "tiled", "dropdown"):
+                            issues.append(_err(f"{f_label}.style must be tiled|dropdown"))
+                    elif kind == "multi":
+                        _check_unknown_keys(field, frozenset({"type", "title", "options"}), f_label, issues)
+                    elif kind == "text":
+                        _check_unknown_keys(field, frozenset({"type", "title"}), f_label, issues)
+                    elif kind == "line":
+                        _check_unknown_keys(field, frozenset({"type"}), f_label, issues)
+                    else:
+                        issues.append(_err(f"{f_label}.type must be input|single|multi|text|line"))
+                    for key in ("showDefault", "singleLine"):
+                        _check_bool(field, key, f_label, issues)
+                    if kind in ("single", "multi"):
+                        options = field.get("options")
+                        if not isinstance(options, list) or not options:
+                            issues.append(_err(f"{f_label}.options must be non-empty array"))
+                            continue
+                        for o_idx, opt in enumerate(options):
+                            o_label = f"{f_label}.options[{o_idx}]"
+                            if not isinstance(opt, dict):
+                                issues.append(_err(f"{o_label} must be object"))
+                                continue
+                            allowed_opt = {"title", "value", "selected"} | ({"varId"} if kind == "multi" else set())
+                            _check_unknown_keys(opt, frozenset(allowed_opt), o_label, issues)
+                            if kind == "multi":
+                                _check_declared_var(opt.get("varId"), f"{o_label}.varId", declared_vars, issues, allowed={"text", "number"})
+                            _check_bool(opt, "selected", o_label, issues)
+        elif action_type in ("excelRead", "excelWrite"):
+            _check_rel_path(node, nid, issues)
+            _check_var_interp(node.get("path"), f"{nid}.path", declared_var_names, issues)
+            if node.get("format") not in (None, "xls", "xlsx"):
+                issues.append(_err(f"{nid}.format must be xls|xlsx"))
+            row_modes = ("fixed", "increment") if action_type == "excelRead" else ("fixed", "append")
+            row_mode = node.get("rowMode", "fixed")
+            if row_mode not in row_modes:
+                issues.append(_err(f"{nid}.rowMode must be {'|'.join(row_modes)}"))
+            if row_mode == "append":
+                if "row" in node:
+                    issues.append(_err(f"{nid}: rowMode=append must not have row"))
+            else:
+                row = node.get("row")
+                if isinstance(row, str) and _has_var_interp(row):
+                    _check_var_interp(row, f"{nid}.row", declared_var_names, issues)
+                elif not isinstance(row, int) or isinstance(row, bool):
+                    issues.append(_err(f"{nid}.row required: integer (1 = first row, negative from end) or @{{name}}"))
+            cols = node.get("cols")
+            if not isinstance(cols, list) or not cols:
+                issues.append(_err(f"{nid}.cols must be non-empty array"))
+                return
+            for idx, col in enumerate(cols):
+                c_label = f"{nid}.cols[{idx}]"
+                if not isinstance(col, dict):
+                    issues.append(_err(f"{c_label} must be object"))
+                    continue
+                index = col.get("col")
+                if isinstance(index, str) and _has_var_interp(index):
+                    _check_var_interp(index, f"{c_label}.col", declared_var_names, issues)
+                elif not isinstance(index, int) or isinstance(index, bool) or index < 1:
+                    issues.append(_err(f"{c_label}.col required: integer >= 1 or @{{name}}"))
+                if action_type == "excelRead":
+                    _check_unknown_keys(col, frozenset({"col", "saveTo"}), c_label, issues)
+                    _check_declared_var(col.get("saveTo"), f"{c_label}.saveTo", declared_vars, issues, allowed={"text", "number"})
+                else:
+                    _check_unknown_keys(col, frozenset({"col", "value"}), c_label, issues)
+                    value = col.get("value")
+                    if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+                        issues.append(_err(f"{c_label}.value must be text (may contain @{{name}})"))
+                    else:
+                        _check_var_interp(value, f"{c_label}.value", declared_var_names, issues)
+        elif action_type == "email":
+            for key in ("from", "smtpHost", "to", "subject", "content"):
+                if not isinstance(node.get(key), str) or not node.get(key):
+                    issues.append(_err(f"{nid}.{key} required"))
+            if "authCode" in node and not isinstance(node.get("authCode"), str):
+                issues.append(_err(f"{nid}.authCode must be string"))
+            elif not node.get("authCode"):
+                issues.append(_warn(f"{nid}.authCode empty; user fills the SMTP auth code in the App"))
+            port = node.get("smtpPort")
+            if port is not None and (not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535):
+                issues.append(_err(f"{nid}.smtpPort must be 1~65535"))
+            _check_bool(node, "ssl", nid, issues)
+            for key in ("to", "subject", "content"):
+                _check_var_interp(node.get(key), f"{nid}.{key}", declared_var_names, issues)
+        elif action_type == "shareFile":
+            _check_rel_path(node, nid, issues)
+            _check_var_interp(node.get("path"), f"{nid}.path", declared_var_names, issues)
+        elif action_type == "playSound":
+            source = node.get("source", "preset")
+            if source == "preset":
+                sound = node.get("sound")
+                if sound is not None and (not isinstance(sound, int) or isinstance(sound, bool) or not 1 <= sound <= MAX_PLAY_SOUND_PRESET):
+                    issues.append(_err(f"{nid}.sound must be preset number 1~{MAX_PLAY_SOUND_PRESET}"))
+            elif source == "url":
+                _check_http_url(node.get("url"), nid, issues)
+                _check_var_interp(node.get("url"), f"{nid}.url", declared_var_names, issues)
+            elif source == "tts":
+                if not isinstance(node.get("text"), str) or not node.get("text"):
+                    issues.append(_err(f"{nid}: source=tts requires text"))
+                _check_var_interp(node.get("text"), f"{nid}.text", declared_var_names, issues)
+            else:
+                issues.append(_err(f"{nid}.source must be preset|url|tts"))
+            _check_pos_int(node, "count", nid, issues)
+            if "intervalMs" in node and (not _is_number(node.get("intervalMs")) or node["intervalMs"] < 0):
+                issues.append(_err(f"{nid}.intervalMs must be number >= 0"))
+            _check_bool(node, "waitFinish", nid, issues)
+        elif action_type == "ai":
+            provider = node.get("provider", "deepseek")
+            if provider not in AI_PROVIDERS:
+                issues.append(_err(f"{nid}.provider must be {'|'.join(AI_PROVIDERS)}"))
+            if provider == "custom":
+                if not isinstance(node.get("customUrl"), str) or not node.get("customUrl"):
+                    issues.append(_err(f"{nid}: provider=custom requires customUrl"))
+            elif "customUrl" in node or "apiFormat" in node:
+                issues.append(_err(f"{nid}: customUrl/apiFormat only when provider=custom"))
+            if node.get("apiFormat") not in (None,) + AI_FORMATS:
+                issues.append(_err(f"{nid}.apiFormat must be {'|'.join(AI_FORMATS)}"))
+            if not node.get("apiKey"):
+                issues.append(_warn(f"{nid}.apiKey empty; user fills it in the App"))
+            mode = node.get("mode", "text")
+            if mode not in ("text", "action"):
+                issues.append(_err(f"{nid}.mode must be text|action"))
+            if not isinstance(node.get("question"), str) or not node.get("question"):
+                issues.append(_err(f"{nid}.question required"))
+            _check_var_interp(node.get("question"), f"{nid}.question", declared_var_names, issues)
+            images = node.get("images")
+            if images is not None:
+                if not isinstance(images, list):
+                    issues.append(_err(f"{nid}.images must be array of picture var ids"))
+                else:
+                    for idx, vid in enumerate(images):
+                        _check_declared_var(vid, f"{nid}.images[{idx}]", declared_vars, issues, expect="picture")
+            if mode == "action" and ("saveTo" in node or "parses" in node):
+                issues.append(_err(f"{nid}: mode=action does not save text; remove saveTo/parses"))
+            if "saveTo" in node:
+                _check_declared_var(node.get("saveTo"), f"{nid}.saveTo", declared_vars, issues, allowed={"text", "number"})
+            _check_parses(node.get("parses"), f"{nid}.parses", declared_vars, issues)
+            _check_bool(node, "compress", nid, issues)
+            headers = node.get("headers")
+            if headers is not None and not isinstance(headers, dict):
+                issues.append(_err(f"{nid}.headers must be object"))
+
     def walk_action(node: dict[str, Any], in_group: bool) -> None:
         nid = str(node.get("id"))
         if "delayMs" in node:
@@ -1577,7 +2150,7 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
             return
         allowed = COMMON_KEYS | {"actionType"} | ACTION_KEYS[action_type]
         _check_unknown_keys(node, allowed, nid, issues)
-        if "items" in node:
+        if "items" in node and action_type not in ("gestureGroup", "multiJump"):
             issues.append(_err(f"{nid}: use actions not items inside group"))
         if "actions" in node:
             issues.append(_err(f"{nid}: action node should not have actions"))
@@ -1680,6 +2253,14 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
         elif action_type == "key":
             if node.get("keyCode") not in KEY_CODES:
                 issues.append(_err(f"{nid}: keyCode invalid: {node.get('keyCode')!r}"))
+            count = node.get("count")
+            if count is not None:
+                if isinstance(count, str) and _has_var_interp(count):
+                    _check_var_interp(count, f"{nid}.count", declared_var_names, issues)
+                elif not isinstance(count, int) or isinstance(count, bool) or count < 1:
+                    issues.append(_err(f"{nid}.count must be integer >= 1 or @{{name}}"))
+            if "intervalMs" in node and (not _is_number(node.get("intervalMs")) or node["intervalMs"] < 0):
+                issues.append(_err(f"{nid}.intervalMs must be number >= 0"))
         elif action_type == "toast":
             if not isinstance(node.get("text"), str) or not node.get("text"):
                 issues.append(_err(f"{nid}: toast requires text"))
@@ -2149,6 +2730,10 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                         for key, value in mapping.items():
                             if not isinstance(value, (str, int, float)):
                                 issues.append(_err(f"{nid}.{map_key}.{key} must be string|number|boolean"))
+            _check_parses(node.get("parses"), f"{nid}.parses", declared_vars, issues)
+            _check_bool(node, "raw", nid, issues)
+            if "retryCount" in node and (not isinstance(node.get("retryCount"), int) or isinstance(node.get("retryCount"), bool) or node["retryCount"] < 0):
+                issues.append(_err(f"{nid}.retryCount must be integer >= 0"))
         elif action_type == "script":
             code = node.get("code")
             path = node.get("scriptPath")
@@ -2169,6 +2754,8 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                         issues.append(_err(f"missing file: {path}"))
                     else:
                         script_files.add(path)
+        else:
+            check_ext_action(node, nid, action_type)
 
         if node.get("actionType"):
             _check_action_interp(node, declared_var_names, issues)
@@ -2218,8 +2805,32 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
             issues.append(_warn(f"extra bundle entry will not be packed: {path.name}"))
     needs_dump = False
 
+    def ext_node_targets(node: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+        """新开放动作里的控件定位：分流 / 监听的 node 条件，拖拽的 node 点。"""
+        out: list[tuple[str, dict[str, Any]]] = []
+        action_type = node.get("actionType")
+        if action_type == "multiJump":
+            for idx, cond in enumerate(node.get("items") or []):
+                if isinstance(cond, dict) and cond.get("type") == "node":
+                    out.append((f"items[{idx}]", cond))
+        elif action_type == "globalMonitor":
+            for m_idx, monitor in enumerate(node.get("monitors") or []):
+                if isinstance(monitor, dict):
+                    for idx, cond in enumerate(monitor.get("items") or []):
+                        if isinstance(cond, dict) and cond.get("type") == "node":
+                            out.append((f"monitors[{m_idx}].items[{idx}]", cond))
+        elif action_type in ("slide", "mergeSlide"):
+            points = [("start", node.get("start")), ("end", node.get("end")), ("target", node.get("target"))]
+            points += [(f"via[{i}]", p) for i, p in enumerate(node.get("via") or [])]
+            for label, point in points:
+                if isinstance(point, dict) and point.get("type") == "node":
+                    out.append((label, point))
+        return out
+
     def mark_dump(node: dict[str, Any]) -> None:
         nonlocal needs_dump
+        if ext_node_targets(node):
+            needs_dump = True
         if node.get("actionType") in {"clickNode", "scrollRow"}:
             needs_dump = True
         if node.get("actionType") == "extract" and node.get("mode") == "node":
@@ -2250,7 +2861,7 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
             issues.append(_err(".capture/nodes.json is unreadable; dump-ui again"))
     elif needs_dump:
         issues.append(
-            _err("clickNode/scrollRow/node condition present but .capture/nodes.json missing; dump-ui before trusting node fields")
+            _err("clickNode/scrollRow/node condition or node point present but .capture/nodes.json missing; dump-ui before trusting node fields")
         )
     if needs_dump and dump_path.is_file() and not dump_nodes:
         issues.append(_err(".capture/nodes.json has no nodes; dump-ui again or switch to clickImage/clickText"))
@@ -2307,6 +2918,7 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
             for idx, cond in enumerate(when.get("items") or []):
                 if isinstance(cond, dict) and cond.get("type") == "node":
                     targets.append((f"{nid}.when[{idx}]", cond))
+        targets.extend((f"{nid}.{label}", target) for label, target in ext_node_targets(node))
         for label, target in targets:
             if target.get("packageName") and target.get("nodeClass") and not node_in_dump(target):
                 issues.append(
@@ -2696,6 +3308,58 @@ def _fill_action_defaults(node: dict[str, Any]) -> None:
             _setdefault(node, "contentType", "json")
     elif action_type == "script":
         _setdefault(node, "timeoutMs", DEFAULT_SCRIPT_TIMEOUT_MS)
+    elif action_type in ("slide", "mergeSlide"):
+        _setdefault(node, "duration", 800)
+        _setdefault(node, "checkCount", DEFAULT_CHECK_COUNT)
+        _setdefault(node, "checkIntervalMs", DEFAULT_CHECK_INTERVAL_MS)
+        if action_type == "mergeSlide":
+            _setdefault(node, "startHoldMs", 80)
+            _setdefault(node, "endHoldMs", 80)
+    elif action_type == "clickFeature":
+        _setdefault(node, "threshold", DEFAULT_IMAGE_THRESHOLD)
+        _fill_retry_defaults(node)
+    elif action_type == "gestureGroup":
+        _setdefault(node, "mode", "sequence")
+    elif action_type == "globalMonitor":
+        _setdefault(node, "mode", "start")
+        if node.get("mode") == "start":
+            _setdefault(node, "sync", False)
+            _setdefault(node, "checkIntervalMs", 1500)
+            for monitor in node.get("monitors") or []:
+                if isinstance(monitor, dict):
+                    _setdefault(monitor, "match", "all")
+                    for item in monitor.get("items") or []:
+                        if isinstance(item, dict):
+                            _fill_when_item_defaults(item)
+    elif action_type == "listenNotify":
+        _setdefault(node, "matchMode", "contains")
+        _setdefault(node, "timeoutSec", 180)
+        _setdefault(node, "clickNotify", False)
+    elif action_type == "countdown":
+        _setdefault(node, "then", {"type": "pause"})
+        _setdefault(node, "showUi", True)
+    elif action_type == "multiJump":
+        _setdefault(node, "checkCount", DEFAULT_CHECK_COUNT)
+        _setdefault(node, "checkIntervalMs", DEFAULT_CHECK_INTERVAL_MS)
+        for item in node.get("items") or []:
+            if isinstance(item, dict):
+                _fill_when_item_defaults(item)
+    elif action_type in ("excelRead", "excelWrite"):
+        _setdefault(node, "format", "xls")
+        _setdefault(node, "rowMode", "fixed")
+    elif action_type == "email":
+        _setdefault(node, "smtpPort", 465)
+        _setdefault(node, "ssl", True)
+    elif action_type == "playSound":
+        _setdefault(node, "source", "preset")
+        if node.get("source") == "preset":
+            _setdefault(node, "sound", 1)
+        _setdefault(node, "count", 1)
+        _setdefault(node, "intervalMs", 500)
+        _setdefault(node, "waitFinish", True)
+    elif action_type == "ai":
+        _setdefault(node, "provider", "deepseek")
+        _setdefault(node, "mode", "text")
     when = node.get("when")
     if isinstance(when, dict):
         _setdefault(when, "match", "all")

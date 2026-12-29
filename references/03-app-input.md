@@ -23,6 +23,11 @@
 
 `keyCode`：`back` `home` `recents` `notifications` `quickSettings` `screenshot` `lock` `powerDialog`
 
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `count` | 否 | 连按次数，整数 `≥ 1`，或 `@{变量名}`。省略按 1 次 |
+| `intervalMs` | 否 | 每次之间的间隔毫秒，`≥ 0` |
+
 ## toast
 
 | 字段 | 必填 | 说明 |

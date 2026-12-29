@@ -19,7 +19,7 @@ compatibility: >-
   Build, Cursor, Claude Code, Codex, and other agents that can load SKILL.md
   and run commands.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 disable-model-invocation: true
 ---
 
@@ -52,6 +52,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
    - 写脚本： [constraints.md](references/constraints.md) + 当前动作分册
    - 变量 / 文本组：再读 [05-variables.md](references/05-variables.md)
    - 提取 / HTTP / 脚本 / `variable` 动作：再读 [05-data-file.md](references/05-data-file.md)
+   - 拖拽 / 手势组 / 分流 / 全局监听 / 倒计时 / 等通知 / 弹窗表单 / Excel / 邮件 / 分享 / 声音 / AI：再读 [06-more-actions.md](references/06-more-actions.md)
    - `validate` 失败：按 error 的 `hint` / `doc` 回读对应页。`APP_VALUE` warning 不是失败
 6. 对用户只汇报：做了什么、产出路径、是否通过校验、需要人工复查的项。
 
@@ -86,6 +87,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 | 合并前 N 步为分组并循环，次数用固定、随机或变量 | [group-loop.md](references/playbooks/group-loop.md) | 其它 playbook |
 | 多条话术 / 变量绑定 | [05-variables.md](references/05-variables.md) | 触控全集 |
 | 提取 / HTTP / 脚本 / 改变量 | [05-data-file.md](references/05-data-file.md) | 触控全集 |
+| 拖拽 / 手势组 / 分流 / 监听 / 表单 / 文件 / 通知 / AI | [06-more-actions.md](references/06-more-actions.md) | 触控全集 |
 | 按失败现象改脚本 | [fix-from-log.md](references/playbooks/fix-from-log.md) | 无现场时不要整份重写 |
 | 修改已有 `script.json` | [edit-existing.md](references/playbooks/edit-existing.md) | 不要无故重编号 |
 | 任意生成任务 | 先匹配上表场景。对不上时再读 [ir-schema.md](references/ir-schema.md) + [action-catalog.md](references/action-catalog.md)，跳到对应分册 | 全部 playbook |
@@ -98,9 +100,9 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 ## 开放枚举
 
-**结构**：`group`，`empty`，节点公共字段 `when`（图/文/色/节点，无公式）
+**结构**：`group`，`empty`，节点公共字段 `when`（图/文/色/节点；`match` 可写 `all` / `any` / `expr` 公式）
 
-**动作**：`click` `swipe` `gesture` `inputText` `openApp` `closeApp` `key` `toast` `clickImage` `clickContinue` `clickArea` `clickAreaRandom` `gestureMulti` `clickText` `clickColor` `clickNode` `scrollRow` `openWeb` `openWeMiniApp` `volume` `vibrate` `variable` `extract` `http` `script`
+**动作**：`click` `swipe` `gesture` `inputText` `openApp` `closeApp` `key` `toast` `clickImage` `clickContinue` `clickArea` `clickAreaRandom` `gestureMulti` `clickText` `clickColor` `clickNode` `scrollRow` `openWeb` `openWeMiniApp` `volume` `vibrate` `variable` `extract` `http` `script` `slide` `mergeSlide` `clickFeature` `gestureGroup` `multiJump` `globalMonitor` `countdown` `listenNotify` `dialogTip` `excelRead` `excelWrite` `email` `shareFile` `playSound` `ai`
 
 其余一律 closed。名单：[closed-actions.md](references/closed-actions.md)。字段表：[action-catalog.md](references/action-catalog.md)。
 
@@ -121,6 +123,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 写脚本前读 constraints.md，并按场景路由读 playbook 与当前分册
 - [ ] 用到变量或文本组时再读 05-variables.md
 - [ ] 用到提取 / HTTP / 脚本 / variable 动作时再读 05-data-file.md
+- [ ] 用到 06 分册里的动作时再读 06-more-actions.md
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
 - [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复。导出包里的 APP_VALUE warning 不要为了消掉去改没点名的步骤
 - [ ] tool.py pack ./task_bundle ；默认写出 `<taskName>.zip`。用户指定了 zip 名时再加 `-o`

@@ -2,29 +2,20 @@
 
 未出现在 `SKILL.md`「开放枚举」中的类型一律 closed。禁止写入 bundle。用已开放动作改写，或请用户稍后在 App 内编辑。
 
-一行一个，不写说明书。
+- `matchSlide` 旧版匹配拖拽，已被 `slide` 取代：起点 / 终点写 `type: image` 或 `type: text` 的点对象
+- `timer` 定时任务包：不是动作，定时请用户在 App 里设置
+- `remote` 远程任务包：不是动作
+- `subJob` 子任务包：公开包不能引用别的任务
+- `clickImageGroup` 图片组：改写成 `multiJump`，每个分支一张图
+- `numberVar` 点类型：点对象只用 `fixed` `variable` `move` `image` `text` `color` `node`
+- 把解析结果写入文件 / 文本组 / 剪贴板：`http.parses` / `ai.parses` 只写变量
 
-- `clickFeature` AI 特征点击
-- `matchSlide` 匹配拖拽
-- `slide` 拖拽
-- `mergeSlide` 合成拖拽
-- `gestureGroup` 随机/手势组
-- `global` 全局动作
-- `globalMonitor` 全局监听
-- `listenNotify` 通知监听
-- `countdown` 倒计时
-- `multiJump` 分流跳转
-- `dialogTip` 自定义窗口
-- `excelRead` Excel 读
-- `excelWrite` Excel 写
-- `email` 邮件
-- `shareFile` 分享文件
-- `playSound` 播放声音
-- `deepSeek` DeepSeek
-- `api` 内部 API 动作
-- `clickImageGroup` 图片组
-- `whenExpr` 条件公式 `1|(2&3)`
-- `matchPoint` MatchPoint 多态
-- `timer` 定时任务包
-- `remote` 远程任务包
-- `subJob` 子任务包
+以下旧名已有公开写法：
+
+| 旧名 | 公开写法 |
+|------|----------|
+| `deepSeek` | `ai` |
+| `api` | `http`（`parses` `retryCount` `raw`） |
+| `global` | `key`（`count` `intervalMs`） |
+| `whenExpr` / 条件公式 | `when.match: "expr"` + `when.expr` |
+| `matchPoint` | 点对象 `type: image` / `text` / `color` / `node` |

@@ -10,5 +10,6 @@
 | [04-structure.md](04-structure.md) | `group` `empty` `when` |
 | [05-variables.md](05-variables.md) | `variables` `textGroups`，以及各动作的变量绑定 |
 | [05-data-file.md](05-data-file.md) | `variable` `extract` `http` `script` |
+| [06-more-actions.md](06-more-actions.md) | `slide` `mergeSlide` `clickFeature` `gestureGroup` `multiJump` `globalMonitor` `countdown` `listenNotify` `dialogTip` `excelRead` `excelWrite` `email` `shareFile` `playSound` `ai` |
 
-未列出的类型一律 closed，完整名单见 [closed-actions.md](closed-actions.md)。
+未列出的类型一律 closed，剩余名单见 [closed-actions.md](closed-actions.md)。

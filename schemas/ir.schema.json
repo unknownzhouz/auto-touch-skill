@@ -371,8 +371,12 @@
           "type": "array",
           "items": {
             "oneOf": [
-              { "$ref": "#/$defs/groupNode" },
-              { "$ref": "#/$defs/actionNode" }
+              {
+                "$ref": "#/$defs/groupNode"
+              },
+              {
+                "$ref": "#/$defs/actionNode"
+              }
             ]
           }
         },
@@ -460,6 +464,51 @@
         },
         {
           "$ref": "#/$defs/actionScript"
+        },
+        {
+          "$ref": "#/$defs/actionSlide"
+        },
+        {
+          "$ref": "#/$defs/actionMergeSlide"
+        },
+        {
+          "$ref": "#/$defs/actionClickFeature"
+        },
+        {
+          "$ref": "#/$defs/actionGestureGroup"
+        },
+        {
+          "$ref": "#/$defs/actionGlobalMonitor"
+        },
+        {
+          "$ref": "#/$defs/actionListenNotify"
+        },
+        {
+          "$ref": "#/$defs/actionCountdown"
+        },
+        {
+          "$ref": "#/$defs/actionMultiJump"
+        },
+        {
+          "$ref": "#/$defs/actionDialogTip"
+        },
+        {
+          "$ref": "#/$defs/actionExcelRead"
+        },
+        {
+          "$ref": "#/$defs/actionExcelWrite"
+        },
+        {
+          "$ref": "#/$defs/actionEmail"
+        },
+        {
+          "$ref": "#/$defs/actionShareFile"
+        },
+        {
+          "$ref": "#/$defs/actionPlaySound"
+        },
+        {
+          "$ref": "#/$defs/actionAi"
         }
       ]
     },
@@ -1044,6 +1093,21 @@
         },
         "when": {
           "$ref": "#/$defs/when"
+        },
+        "count": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string",
+              "pattern": "@\\{[^{}]+\\}"
+            }
+          ]
+        },
+        "intervalMs": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1407,7 +1471,8 @@
           "type": "string",
           "enum": [
             "all",
-            "any"
+            "any",
+            "expr"
           ]
         },
         "items": {
@@ -1415,6 +1480,9 @@
           "items": {
             "type": "object"
           }
+        },
+        "expr": {
+          "type": "string"
         }
       }
     },
@@ -2775,7 +2843,14 @@
           "type": "object"
         },
         "body": {
-          "type": "string"
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "contentType": {
           "type": "string",
@@ -2791,6 +2866,16 @@
           "type": "number",
           "minimum": 0,
           "maximum": 50000
+        },
+        "parses": {
+          "$ref": "#/$defs/parses"
+        },
+        "retryCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "raw": {
+          "type": "boolean"
         }
       }
     },
@@ -2877,6 +2962,1054 @@
           "$ref": "#/$defs/varId"
         }
       ]
+    },
+    "innerFlowRef": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "next",
+            "stop",
+            "pause",
+            "goto",
+            "stopMonitor"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "slidePoint": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "var",
+            "move",
+            "image",
+            "text",
+            "color",
+            "node"
+          ]
+        }
+      }
+    },
+    "parses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "saveTo"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "saveTo": {
+            "$ref": "#/$defs/varId"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "append"
+            ]
+          },
+          "urlDecode": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "actionSlide": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "slide"
+        },
+        "start": {
+          "$ref": "#/$defs/slidePoint"
+        },
+        "end": {
+          "$ref": "#/$defs/slidePoint"
+        },
+        "via": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slidePoint"
+          }
+        },
+        "duration": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "checkCount": {
+          "type": "integer"
+        },
+        "checkIntervalMs": {
+          "type": "number"
+        }
+      }
+    },
+    "actionMergeSlide": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "mergeSlide"
+        },
+        "target": {
+          "$ref": "#/$defs/slidePoint"
+        },
+        "duration": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "startHoldMs": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "endHoldMs": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "checkCount": {
+          "type": "integer"
+        },
+        "checkIntervalMs": {
+          "type": "number"
+        }
+      }
+    },
+    "actionClickFeature": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "clickFeature"
+        },
+        "imagePath": {
+          "type": "string",
+          "pattern": "^images/[a-z0-9_]+\\.png$"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "searchRegion": {
+          "$ref": "#/$defs/region"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1
+        },
+        "checkCount": {
+          "type": "integer"
+        },
+        "checkIntervalMs": {
+          "type": "number"
+        },
+        "duration": {
+          "$ref": "#/$defs/durationMs"
+        }
+      }
+    },
+    "actionGestureGroup": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "gestureGroup"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "sequence",
+            "random"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "actionGlobalMonitor": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "globalMonitor"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "start",
+            "stop"
+          ]
+        },
+        "sync": {
+          "type": "boolean"
+        },
+        "checkIntervalMs": {
+          "type": "number"
+        },
+        "monitors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "actionListenNotify": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "listenNotify"
+        },
+        "text": {
+          "type": "string"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "text",
+            "clipboard"
+          ]
+        },
+        "matchMode": {
+          "type": "string",
+          "enum": [
+            "contains",
+            "exact"
+          ]
+        },
+        "timeoutSec": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "clickNotify": {
+          "type": "boolean"
+        }
+      }
+    },
+    "actionCountdown": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "countdown"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "then": {
+          "$ref": "#/$defs/innerFlowRef"
+        },
+        "showUi": {
+          "type": "boolean"
+        }
+      }
+    },
+    "actionMultiJump": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "multiJump"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        },
+        "checkCount": {
+          "type": "integer"
+        },
+        "checkIntervalMs": {
+          "type": "number"
+        }
+      }
+    },
+    "actionDialogTip": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "dialogTip"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "autoCloseMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "actionExcelRead": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "path",
+        "cols"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "excelRead"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "xls",
+            "xlsx"
+          ]
+        },
+        "row": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string",
+              "pattern": "@\\{[^{}]+\\}"
+            }
+          ]
+        },
+        "cols": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        },
+        "rowMode": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "increment"
+          ]
+        }
+      }
+    },
+    "actionExcelWrite": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "path",
+        "cols"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "excelWrite"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "xls",
+            "xlsx"
+          ]
+        },
+        "row": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string",
+              "pattern": "@\\{[^{}]+\\}"
+            }
+          ]
+        },
+        "cols": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        },
+        "rowMode": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "append"
+          ]
+        }
+      }
+    },
+    "actionEmail": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "from",
+        "smtpHost",
+        "to",
+        "subject",
+        "content"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "email"
+        },
+        "from": {
+          "type": "string"
+        },
+        "authCode": {
+          "type": "string"
+        },
+        "smtpHost": {
+          "type": "string"
+        },
+        "smtpPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "ssl": {
+          "type": "boolean"
+        },
+        "to": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      }
+    },
+    "actionShareFile": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "shareFile"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "actionPlaySound": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "playSound"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "preset",
+            "url",
+            "tts"
+          ]
+        },
+        "sound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "url": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intervalMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "waitFinish": {
+          "type": "boolean"
+        }
+      }
+    },
+    "actionAi": {
+      "type": "object",
+      "required": [
+        "id",
+        "actionType",
+        "question"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "itemType": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/actId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "delayMs": {
+          "$ref": "#/$defs/delayMs"
+        },
+        "loop": {
+          "$ref": "#/$defs/loop"
+        },
+        "onSuccess": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "onFail": {
+          "$ref": "#/$defs/flowRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "actionType": {
+          "const": "ai"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "deepseek",
+            "glm",
+            "doubao",
+            "qwen",
+            "kimi",
+            "custom"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "apiKey": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/varId"
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "text",
+            "action"
+          ]
+        },
+        "saveTo": {
+          "$ref": "#/$defs/varId"
+        },
+        "parses": {
+          "$ref": "#/$defs/parses"
+        },
+        "customUrl": {
+          "type": "string"
+        },
+        "apiFormat": {
+          "type": "string",
+          "enum": [
+            "openai",
+            "claude",
+            "gemini",
+            "openaiResponses"
+          ]
+        },
+        "headers": {
+          "type": "object"
+        },
+        "compress": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

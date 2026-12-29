@@ -38,10 +38,22 @@
 | `method` | 是 | `get` \| `post` |
 | `url` | 是 | 不能为空；可以变量开头 |
 | `headers` / `params` | 否 | 对象；值只能是字符串、数字或布尔 |
-| `body` | 否 | 仅 POST 正文。GET 不能写 `body`，查询参数放 `params` |
+| `body` | 否 | 仅 POST 正文：对象或字符串。GET 不能写 `body`，查询参数放 `params` |
 | `contentType` | 否 | `json` \| `form` |
 | `saveTo` | 否 | 把响应正文写入变量 |
 | `timeoutMs` | 否 | 用户没写时写入 `0`，走原生默认；填写时 `1 ~ 50000` |
+| `parses` | 否 | 从 JSON 响应取值写入变量，见下表。可与 `saveTo` 同时写 |
+| `retryCount` | 否 | 失败重试次数，整数 `≥ 0`。省略按 App 默认 `1` |
+| `raw` | 否 | `true` 时 `body` 按原文发送（字符串原样，不再按 `contentType` 编码） |
+
+`parses[]` 每项：
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `path` | 是 | JSON 路径，如 `data.list[0].name`；`""` 表示整个响应 |
+| `saveTo` | 是 | 变量 id；`text` `number` 或数组 |
+| `mode` | 否 | `replace`（默认）\| `append` |
+| `urlDecode` | 否 | `true` 时先做 URL 解码 |
 
 不要把密钥写进公开 bundle，除非用户明确要求且仅本地使用。
 

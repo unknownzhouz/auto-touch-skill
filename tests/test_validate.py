@@ -50,6 +50,7 @@ class ValidateExamplesTest(unittest.TestCase):
             "extract-node",
             "extract-ocr",
             "device-ops",
+            "ext-actions",
         ):
             with self.subTest(name=name):
                 proc = run_tool("validate", str(EXAMPLES / name))
@@ -200,9 +201,10 @@ class ValidateNegativeTest(unittest.TestCase):
 
     def test_reject_closed_action(self) -> None:
         data = self._script()
-        data["items"][1]["actionType"] = "listenNotify"
+        data["items"][1]["actionType"] = "matchSlide"
         self._write_script(data)
         self.assertIn("not open", self._assert_fail())
+
 
     def _group_script(self, loop: dict, variables: list | None = None) -> dict:
         data = self._script()
@@ -1369,6 +1371,83 @@ class AppExportCompatTest(unittest.TestCase):
             proc = run_tool("pack", str(bundle), "-o", str(out))
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             self.assertTrue(out.is_file())
+
+
+class ValidateExtActionsTest(unittest.TestCase):
+    """2.0 起开放的动作：样例通过，常见错误被拦下。"""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bundle = Path(self.tmp.name) / "bundle"
+        shutil.copytree(EXAMPLES / "ext-actions", self.bundle)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _items(self) -> tuple[dict, dict]:
+        data = json.loads((self.bundle / "script.json").read_text(encoding="utf-8"))
+        return data, {item["id"]: item for item in data["items"]}
+
+    def _fail_with(self, data: dict, needle: str) -> None:
+        (self.bundle / "script.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        proc = run_tool("validate", str(self.bundle))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn(needle, proc.stdout)
+
+    def test_bad_expr(self) -> None:
+        data, by_id = self._items()
+        by_id["act_monitor_on"]["monitors"][0]["expr"] = "1&(4"
+        self._fail_with(data, "expr")
+
+    def test_expr_without_match_expr(self) -> None:
+        data, by_id = self._items()
+        by_id["act_monitor_on"]["monitors"][0]["match"] = "all"
+        self._fail_with(data, "expr only allowed")
+
+    def test_dangling_nested_goto(self) -> None:
+        data, by_id = self._items()
+        by_id["act_jump"]["items"][0]["then"] = {"type": "goto", "target": "act_missing"}
+        self._fail_with(data, "dangling")
+
+    def test_multi_jump_requires_then(self) -> None:
+        data, by_id = self._items()
+        del by_id["act_jump"]["items"][0]["then"]
+        self._fail_with(data, "then required")
+
+    def test_slide_start_cannot_move(self) -> None:
+        data, by_id = self._items()
+        by_id["act_slide"]["start"] = {"type": "move", "dx": 0, "dy": 10}
+        self._fail_with(data, "start.type")
+
+    def test_countdown_needs_time_var(self) -> None:
+        data, by_id = self._items()
+        by_id["act_countdown"]["varId"] = "var_name"
+        self._fail_with(data, "must be time variable")
+
+    def test_excel_append_has_no_row(self) -> None:
+        data, by_id = self._items()
+        by_id["act_write"]["row"] = 3
+        self._fail_with(data, "rowMode=append")
+
+    def test_ai_images_must_be_picture(self) -> None:
+        data, by_id = self._items()
+        by_id["act_ai"]["images"] = ["var_name"]
+        self._fail_with(data, "must be picture variable")
+
+    def test_stop_monitor_only_inside_monitor(self) -> None:
+        data, by_id = self._items()
+        by_id["act_countdown"]["then"] = {"type": "stopMonitor"}
+        self._fail_with(data, "then.type")
+
+    def test_pack_fills_ext_defaults(self) -> None:
+        tool = load_tool()
+        data, _ = self._items()
+        filled = tool.fill_app_defaults(data)
+        by_id = {item["id"]: item for item in filled["items"]}
+        self.assertEqual(by_id["act_merge"]["startHoldMs"], 100)
+        self.assertEqual(by_id["act_notify"]["timeoutSec"], 120)
+        self.assertEqual(by_id["act_beep"]["waitFinish"], True)
+        self.assertEqual(by_id["act_monitor_on"]["sync"], False)
 
 
 if __name__ == "__main__":
