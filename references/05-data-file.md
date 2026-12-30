@@ -38,7 +38,7 @@
 | `method` | 是 | `get` \| `post` |
 | `url` | 是 | 不能为空；可以变量开头 |
 | `headers` | 否 | 对象；值只能是字符串、数字或布尔 |
-| `body` | 否 | 仅 POST 正文：对象或字符串。GET 不能写 `body`。`contentType=json` 时，字符串按原文发送；对象按字段编码。`form` 时请写对象 |
+| `body` | 否 | 仅 POST 正文：对象，或可解析成 JSON 对象的字符串。GET 不能写 `body`。导入后都按字段编码。`form` 时请写对象 |
 | `contentType` | 否 | `json` \| `form` |
 | `params` | 否 | GET 查询参数。POST 且 `body` 为对象时可与 `body` 一起编码；`body` 为字符串时不要再写 `params` |
 | `saveTo` | 否 | 把响应正文写入变量 |

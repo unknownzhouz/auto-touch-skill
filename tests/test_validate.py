@@ -1457,6 +1457,11 @@ class ValidateExtActionsTest(unittest.TestCase):
         by_id["act_http"]["contentType"] = "form"
         self._fail_with(data, "form body must be object")
 
+    def test_http_string_body_must_be_json_object(self) -> None:
+        data, by_id = self._items()
+        by_id["act_http"]["body"] = "[1,2]"
+        self._fail_with(data, "body string must be a JSON object")
+
     def test_pack_fills_ext_defaults(self) -> None:
         tool = load_tool()
         data, _ = self._items()

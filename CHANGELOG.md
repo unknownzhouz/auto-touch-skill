@@ -8,8 +8,8 @@ Skill version is tracked separately from `protocolVersion`. Current skill versio
 
 - 开放 15 种动作：`slide` `mergeSlide` `clickFeature` `gestureGroup` `multiJump` `globalMonitor` `countdown` `listenNotify` `dialogTip` `excelRead` `excelWrite` `email` `shareFile` `playSound` `ai`。字段按分册拆开：`clickFeature` 在 02，`gestureGroup` 在 01，`playSound` 在 03，拖拽在 `06-slide.md`，分流/监听在 `07-flow.md`，弹窗表单在 `08-dialog.md`，文件邮件在 `09-files.md`，任务里的大模型在 `10-ai.md`。样例按意图拆成小目录；`examples/ext-actions` 只给测试对照
 - Opened 15 action types (listed above). Fields are split by booklet: `clickFeature` in 02, `gestureGroup` in 01, `playSound` in 03, drag in `06-slide.md`, flow/listen in `07-flow.md`, dialog form in `08-dialog.md`, files/mail in `09-files.md`, in-job AI in `10-ai.md`. Examples are small per intent; `examples/ext-actions` is only for tests
-- `key` 支持 `count` `intervalMs`；`http` 支持 `parses` `retryCount` `raw`，`json` 的字符串 `body` 按原文发送；`raw: true` 保存完整响应；`when` 支持 `match: "expr"` + `expr` 公式
-- `key` gains `count` / `intervalMs`; `http` gains `parses` / `retryCount` / `raw`; JSON string `body` is sent as-is; `raw: true` stores the full response; `when` supports `match: "expr"` with `expr`
+- `key` 支持 `count` `intervalMs`；`http` 支持 `parses` `retryCount` `raw`，`json` 的字符串 `body` 必须是 JSON 对象，导入后按字段编码；`raw: true` 保存完整响应；`when` 支持 `match: "expr"` + `expr` 公式
+- `key` gains `count` / `intervalMs`; `http` gains `parses` / `retryCount` / `raw`; JSON string `body` must be a JSON object and is encoded by field after import; `raw: true` stores the full response; `when` supports `match: "expr"` with `expr`
 - closed 名单只剩 `matchSlide` `timer` `remote` `subJob` 等
 - Closed list now only covers `matchSlide`, `timer`, `remote`, `subJob` and a few point/parse variants
 - `pack` 不再给多指 `gesture` 手指写入 `reverse`。该字段只属于独立 `gesture` 动作；多指轨迹会补 `duration: 400` 和 `delayMs: 0`。补默认值后会再校验一次，避免打出 App 拒收的包

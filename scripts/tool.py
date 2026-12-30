@@ -273,6 +273,7 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("requires searchRegion, searchRegionVar, or x+y", "COLOR_TARGET", "找色原生编辑器要求限制区域或指定位置，二者写一种。", "references/02-vision-actions.md"),
     ("only works on number variables", "VAR_TYPE", "四则运算只用于 number 变量；文本变量只用 set / judge eq|ne。", "references/05-data-file.md"),
     ("GET cannot have body", "HTTP_GET_BODY", "GET 不要写 body；查询参数放 params。", "references/05-data-file.md"),
+    ("body string must be a JSON object", "HTTP_BODY", "json 的字符串 body 必须能解析成 JSON 对象，导入后按字段编码。", "references/05-data-file.md"),
     ("ocrMode only allowed", "OCR_MODE_PATH", "ocrMode 只写在 OCR 路径上：clickText/when.text 的 source=ocr，或 extract.mode=ocr。", "references/constraints.md"),
     ("ocrMode omitted", "OCR_MODE_DEFAULT", "OCR 路径省略 ocrMode 时按原生默认 A。建议显式写：clickText/when.text 为 A|B|D，extract.mode=ocr 为 A|B|C|D。", "references/constraints.md"),
     ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
@@ -2744,6 +2745,12 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                     issues.append(_err(f"{nid}: form body must be object"))
                 if "params" in node:
                     issues.append(_err(f"{nid}: string body cannot be combined with params"))
+                try:
+                    parsed = json.loads(body)
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    parsed = None
+                if not isinstance(parsed, dict):
+                    issues.append(_err(f"{nid}.body string must be a JSON object"))
             elif isinstance(body, dict):
                 for key, value in body.items():
                     if not isinstance(value, (str, int, float, bool)):
