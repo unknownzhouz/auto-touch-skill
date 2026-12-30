@@ -1,0 +1,35 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-轨迹手势",
+  "description": "独立 gesture 动作。坐标仅作形状示例。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_path",
+      "actionType": "gesture",
+      "name": "沿轨迹滑动",
+      "points": [
+        {
+          "x": 200,
+          "y": 1600
+        },
+        {
+          "x": 540,
+          "y": 1200
+        },
+        {
+          "x": 880,
+          "y": 800
+        }
+      ],
+      "duration": 400,
+      "reverse": false
+    }
+  ]
+}

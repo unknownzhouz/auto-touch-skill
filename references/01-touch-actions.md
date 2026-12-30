@@ -1,6 +1,6 @@
 # 触控动作
 
-坐标均为采集分辨率下的像素。能识别就不要先估坐标。
+坐标均为采集分辨率下的像素。能识别就不要先估坐标。按图、字、节点把目标拖到另一处时，用 `slide`，见 [06-slide.md](06-slide.md)。
 
 ## click
 
@@ -73,3 +73,23 @@
 | `clickContinue` | `x,y,clickCount` + 可选 `intervalMs` `duration` `delayMs` |
 
 `delayMs` 控制该手指起步时机，用户没写时写入 `0`。手指 `duration` 省略时：点击 / 连点写 `80`，滑动写 `1000`，轨迹写 `400`。双指缩放：两根 `swipe` 同时从中心向外或向内。
+
+## gestureGroup（手势组）
+
+按顺序或随机执行一组点击、滑动、轨迹。和 `group` 不同：子项只能是下面三种手势，不能放识别点击或流程。
+
+```json
+{ "id": "act_rand", "actionType": "gestureGroup", "mode": "random", "count": 2,
+  "items": [
+    { "type": "click", "x": 540, "y": 1200, "delayMs": [100, 300] },
+    { "type": "swipe", "startX": 540, "startY": 1800, "endX": 540, "endY": 800, "duration": 500 },
+    { "type": "gesture", "points": [ {"x":200,"y":1200}, {"x":880,"y":1200} ], "duration": 600 } ] }
+```
+
+| 字段 | 说明 |
+|------|------|
+| `mode` | `sequence` 按顺序（默认）\| `random` 打乱顺序 |
+| `count` | 可选，只执行 N 个：`sequence` 取前 N 个，`random` 随机挑 N 个；省略执行全部 |
+| `items[].type` | `click`（`x`+`y` 或 `position` 变量 `varId`，`duration`）\| `swipe`（`startX` `startY` `endX` `endY` `duration` `startHoldMs` `endHoldMs`）\| `gesture`（`points` `duration`） |
+| `items[].delayMs` | 执行该子动作前等待，毫秒或 `[min,max]` |
+| `items[].name` | 可选 |

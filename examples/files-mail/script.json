@@ -1,0 +1,73 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-表格与邮件",
+  "description": "读表、追加一行、分享文件、发邮件。不要把授权码写进公开包。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "variables": [
+    {
+      "id": "var_name",
+      "name": "昵称",
+      "type": "text",
+      "value": ""
+    }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_read",
+      "actionType": "excelRead",
+      "name": "读名单",
+      "path": "Download/data.xlsx",
+      "format": "xlsx",
+      "rowMode": "increment",
+      "row": 1,
+      "cols": [
+        {
+          "col": 1,
+          "saveTo": "var_name"
+        }
+      ]
+    },
+    {
+      "itemType": "action",
+      "id": "act_write",
+      "actionType": "excelWrite",
+      "name": "追加一行",
+      "path": "Download/data.xlsx",
+      "format": "xlsx",
+      "rowMode": "append",
+      "cols": [
+        {
+          "col": 1,
+          "value": "@{昵称}"
+        }
+      ]
+    },
+    {
+      "itemType": "action",
+      "id": "act_share",
+      "actionType": "shareFile",
+      "name": "分享表格",
+      "path": "Download/data.xlsx"
+    },
+    {
+      "itemType": "action",
+      "id": "act_mail",
+      "actionType": "email",
+      "name": "发结果邮件",
+      "from": "bot@example.com",
+      "authCode": "",
+      "smtpHost": "smtp.example.com",
+      "smtpPort": 465,
+      "ssl": true,
+      "to": "user@example.com",
+      "subject": "任务完成",
+      "content": "昵称：@{昵称}"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.1.0"
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
@@ -54,7 +54,7 @@ OPEN_ACTION_TYPES = frozenset(
         "extract",
         "http",
         "script",
-        # 2.0 起开放
+        # 本次开放
         "slide",
         "mergeSlide",
         "clickFeature",
@@ -248,7 +248,7 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("not open", "CLOSED_ACTION", "改用开放枚举中的 actionType，closed 名单见 closed-actions.md。", "references/closed-actions.md"),
     ('protocolVersion must be "1.1"', "PROTOCOL_11", "把 manifest 与 script 的 protocolVersion 都改成 1.1。", "references/ir-schema.md"),
     ("out of resolution", "COORD_BOUNDS", "坐标必须是采集分辨率像素，且 0 <= x <= width、0 <= y <= height。", "references/constraints.md"),
-    ("unknown fields", "UNKNOWN_FIELD", "删掉幻觉字段，只保留 catalog 登记名。", "references/action-catalog.md"),
+    ("unknown fields", "UNKNOWN_FIELD", "删掉幻觉字段，只保留对应分册里的字段名。先查 action-catalog 找到分册。", "references/action-catalog.md"),
     ("missing image file", "MISSING_IMAGE", "用 crop 把模板写到 images/，并让 imagePath 指向该文件。", "references/playbooks/crop-click-image.md"),
     ("missing file", "MISSING_FILE", "补 files/ 下被引用的文本组或脚本文件。", "references/05-data-file.md"),
     ("dangling", "DANGLING_REF", "修正 goto target，或先声明 variables / textGroups。", "references/ir-schema.md"),
@@ -278,6 +278,13 @@ HINT_RULES: tuple[tuple[str, str, str, str], ...] = (
     ("ocrMode must be", "OCR_MODE", "clickText 与 when.text 只能写 A|B|D；extract.mode=ocr 可写 A|B|C|D。", "references/constraints.md"),
     ("must be var_* of an integer number variable", "VAR_INT", "延时、循环、序号和滚动行要用整数 number 变量，写成 var_*。", "references/05-variables.md"),
     ("use only one of", "VAR_MODE", "同一字段的固定值、随机值和变量 id 只能写一种，导入才会选对运行时类型。", "references/05-variables.md"),
+    ("start.type", "SLIDE_POINT", "slide 的 start 不能写 move；途经点和终点才可以相对移动。", "references/06-slide.md"),
+    ("then required", "NESTED_FLOW", "multiJump 每个条件、globalMonitor 每个监听项都要写 then。", "references/07-flow.md"),
+    ("expr only allowed", "WHEN_EXPR", "只有 match=expr 时才写 expr，公式如 1&(2|3)。", "references/04-structure.md"),
+    ("must be time variable", "COUNTDOWN_VAR", "countdown.varId 必须是 time 变量。", "references/07-flow.md"),
+    ("rowMode=append", "EXCEL_ROW", "excelWrite 的 append 不要写 row。", "references/09-files.md"),
+    ("must be picture variable", "AI_IMAGE", "ai.images 只能写 picture 变量 id。", "references/10-ai.md"),
+    ("then.type", "NESTED_FLOW", "动作内部 then 只能用该动作允许的流程类型。", "references/07-flow.md"),
 )
 
 
@@ -1813,6 +1820,8 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                 if not _is_number(thr) or not (0.5 <= float(thr) <= 1.0):
                     issues.append(_err(f"{nid}.threshold must be 0.5~1.0"))
             _check_retry(node, nid, issues)
+            if "duration" in node:
+                _check_delay_or_duration(node.get("duration"), f"{nid}.duration", issues, max_ms=MAX_GESTURE_MS)
         elif action_type == "gestureGroup":
             if node.get("mode") not in (None, "sequence", "random"):
                 issues.append(_err(f"{nid}.mode must be sequence|random"))
@@ -1842,6 +1851,11 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                     _check_unknown_keys(item, frozenset(base | {"startX", "startY", "endX", "endY", "duration", "startHoldMs", "endHoldMs"}), label, issues)
                     _xy_in_screen(item.get("startX"), item.get("startY"), width, height, f"{label}.start", issues)
                     _xy_in_screen(item.get("endX"), item.get("endY"), width, height, f"{label}.end", issues)
+                    if "duration" in item and not _is_number(item.get("duration")):
+                        issues.append(_err(f"{label}.duration must be number"))
+                    for hold_key in ("startHoldMs", "endHoldMs"):
+                        if hold_key in item:
+                            _check_delay_or_duration(item.get(hold_key), f"{label}.{hold_key}", issues, min_ms=0, max_ms=MAX_GESTURE_MS)
                 elif kind == "gesture":
                     _check_unknown_keys(item, frozenset(base | {"points", "duration"}), label, issues)
                     pts = item.get("points")
@@ -2721,6 +2735,21 @@ def _validate_bundle_strict(bundle: Path) -> list[dict[str, str]]:
                 not _is_number(node["timeoutMs"]) or node["timeoutMs"] < 0 or node["timeoutMs"] > MAX_HTTP_TIMEOUT_MS
             ):
                 issues.append(_err(f"{nid}.timeoutMs must be number 0~{MAX_HTTP_TIMEOUT_MS}"))
+            body = node.get("body")
+            if "body" in node and not isinstance(body, (str, dict)):
+                issues.append(_err(f"{nid}.body must be object or string"))
+            if isinstance(body, str):
+                _check_var_interp(body, f"{nid}.body", declared_var_names, issues)
+                if node.get("contentType") == "form":
+                    issues.append(_err(f"{nid}: form body must be object"))
+                if "params" in node:
+                    issues.append(_err(f"{nid}: string body cannot be combined with params"))
+            elif isinstance(body, dict):
+                for key, value in body.items():
+                    if not isinstance(value, (str, int, float, bool)):
+                        issues.append(_err(f"{nid}.body.{key} must be string|number|boolean"))
+                    elif isinstance(value, str):
+                        _check_var_interp(value, f"{nid}.body.{key}", declared_var_names, issues)
             for map_key in ("headers", "params"):
                 if map_key in node:
                     mapping = node.get(map_key)
@@ -3312,7 +3341,13 @@ def _fill_action_defaults(node: dict[str, Any]) -> None:
         _setdefault(node, "duration", 800)
         _setdefault(node, "checkCount", DEFAULT_CHECK_COUNT)
         _setdefault(node, "checkIntervalMs", DEFAULT_CHECK_INTERVAL_MS)
+        if action_type == "slide":
+            _fill_point_defaults(node.get("start"))
+            _fill_point_defaults(node.get("end"))
+            for point in node.get("via") or []:
+                _fill_point_defaults(point)
         if action_type == "mergeSlide":
+            _fill_point_defaults(node.get("target"))
             _setdefault(node, "startHoldMs", 80)
             _setdefault(node, "endHoldMs", 80)
     elif action_type == "clickFeature":
@@ -3368,6 +3403,21 @@ def _fill_action_defaults(node: dict[str, Any]) -> None:
             for item in items:
                 if isinstance(item, dict):
                     _fill_when_item_defaults(item)
+
+
+def _fill_point_defaults(point: Any) -> None:
+    if not isinstance(point, dict):
+        return
+    kind = point.get("type")
+    if kind != "move":
+        _setdefault(point, "holdMs", 80)
+    if kind == "image":
+        _setdefault(point, "threshold", DEFAULT_IMAGE_THRESHOLD)
+    elif kind == "text":
+        _setdefault(point, "matchMode", "contains")
+        _setdefault(point, "matchIndex", 1)
+    elif kind == "color":
+        _setdefault(point, "threshold", DEFAULT_CLICK_COLOR_THRESHOLD)
 
 
 def _fill_finger_defaults(finger: dict[str, Any]) -> None:

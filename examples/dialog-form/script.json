@@ -1,0 +1,88 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-运行前表单",
+  "description": "运行前让用户填变量。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "variables": [
+    {
+      "id": "var_name",
+      "name": "昵称",
+      "type": "text",
+      "value": ""
+    },
+    {
+      "id": "var_city",
+      "name": "城市",
+      "type": "text",
+      "value": "北京"
+    },
+    {
+      "id": "var_agree",
+      "name": "同意",
+      "type": "text",
+      "value": ""
+    }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_form",
+      "actionType": "dialogTip",
+      "name": "运行前设置",
+      "title": "运行前设置",
+      "tabs": [
+        {
+          "name": "基础",
+          "fields": [
+            {
+              "type": "input",
+              "title": "昵称",
+              "varId": "var_name",
+              "showDefault": true
+            },
+            {
+              "type": "single",
+              "title": "城市",
+              "varId": "var_city",
+              "style": "dropdown",
+              "options": [
+                {
+                  "title": "北京",
+                  "value": "北京",
+                  "selected": true
+                },
+                {
+                  "title": "上海",
+                  "value": "上海"
+                }
+              ]
+            },
+            {
+              "type": "multi",
+              "title": "选项",
+              "options": [
+                {
+                  "title": "同意协议",
+                  "varId": "var_agree",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "title": "说明文字"
+            },
+            {
+              "type": "line"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -18,7 +18,7 @@
 3. 判断通过才点击：把 `when` 写在该动作上。
 4. `match` 写 `all`（全部满足）、`any`（任一满足）或 `expr`（公式）。写作至少 1 条；原生条件列表可保存空数组。
 5. 公式：`match: "expr"` + `expr: "1&(2|3)"`。数字是 `items` 的序号（从 1 起），`&` 且、`|` 或、括号分组；每个序号都要在 `items` 范围内。
-6. 多个分支各走各的：用 `multiJump`；整个任务期间盯着弹窗：用 `globalMonitor`。见 [06-more-actions.md](06-more-actions.md)。
+6. 多个分支各走各的：用 `multiJump`；整个任务期间盯着弹窗：用 `globalMonitor`。见 [07-flow.md](07-flow.md)。
 
 ```json
 {

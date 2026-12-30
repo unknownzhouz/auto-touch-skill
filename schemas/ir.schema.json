@@ -2990,6 +2990,7 @@
       "required": [
         "type"
       ],
+      "additionalProperties": false,
       "properties": {
         "type": {
           "type": "string",
@@ -3002,7 +3003,78 @@
             "color",
             "node"
           ]
-        }
+        },
+        "holdMs": {
+          "$ref": "#/$defs/durationMs"
+        },
+        "offsetX": {
+          "type": "number"
+        },
+        "offsetY": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "varId": {
+          "$ref": "#/$defs/varId"
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "imagePath": {
+          "type": "string"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "searchRegion": {
+          "$ref": "#/$defs/region"
+        },
+        "searchRegionVar": {
+          "$ref": "#/$defs/varId"
+        },
+        "text": {
+          "type": "string"
+        },
+        "matchMode": {
+          "type": "string"
+        },
+        "matchIndex": {
+          "type": "integer"
+        },
+        "ocrMode": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "packageName": {
+          "type": "string"
+        },
+        "nodeClass": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "nodeText": {
+          "type": "string"
+        },
+        "textMatch": {
+          "type": "string"
+        },
+        "nodeDesc": {
+          "type": "string"
+        },
+        "nodeDepth": {},
+        "nodeIndex": {}
       }
     },
     "parses": {

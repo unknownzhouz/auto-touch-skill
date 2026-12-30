@@ -1,6 +1,6 @@
 # 识别与节点动作
 
-`clickNode` / `scrollRow` 必须先 `tool.py dump-ui --query`，只用 stdout 匹配节点。
+`clickNode` / `scrollRow` 必须先 `tool.py dump-ui --query`，只用 stdout 匹配节点。点控件前先走 [choose-locator.md](playbooks/choose-locator.md)。
 
 ## clickImage
 
@@ -13,6 +13,10 @@
 | `threshold` | 否 | `0.5`~`1.0`。用户没写时写入 App 默认 `0.85` |
 | `checkCount` / `checkIntervalMs` | 否 | 重复检测。用户没写时写入 `1` / `500`；等图出现可改 `3 ~ 5` |
 | `duration` | 否 | 找到后按下时长。用户没写时写入 `80`。公开协议不写找图间隔，不要按默认 100 ms 卡这个值 |
+
+## clickFeature
+
+字段同 `clickImage`：`imagePath` 或 `varId`、`threshold`、`searchRegion` / `searchRegionVar`、`checkCount`、`checkIntervalMs`、`duration`。用特征匹配，图标有缩放、轻微变形时比 `clickImage` 稳。普通按钮优先 `clickImage`。模板仍用 crop，见 [crop-click-image.md](playbooks/crop-click-image.md)。
 
 ## clickText
 

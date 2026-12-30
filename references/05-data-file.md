@@ -37,14 +37,15 @@
 |------|------|------|
 | `method` | 是 | `get` \| `post` |
 | `url` | 是 | 不能为空；可以变量开头 |
-| `headers` / `params` | 否 | 对象；值只能是字符串、数字或布尔 |
-| `body` | 否 | 仅 POST 正文：对象或字符串。GET 不能写 `body`，查询参数放 `params` |
+| `headers` | 否 | 对象；值只能是字符串、数字或布尔 |
+| `body` | 否 | 仅 POST 正文：对象或字符串。GET 不能写 `body`。`contentType=json` 时，字符串按原文发送；对象按字段编码。`form` 时请写对象 |
 | `contentType` | 否 | `json` \| `form` |
+| `params` | 否 | GET 查询参数。POST 且 `body` 为对象时可与 `body` 一起编码；`body` 为字符串时不要再写 `params` |
 | `saveTo` | 否 | 把响应正文写入变量 |
 | `timeoutMs` | 否 | 用户没写时写入 `0`，走原生默认；填写时 `1 ~ 50000` |
 | `parses` | 否 | 从 JSON 响应取值写入变量，见下表。可与 `saveTo` 同时写 |
 | `retryCount` | 否 | 失败重试次数，整数 `≥ 0`。省略按 App 默认 `1` |
-| `raw` | 否 | `true` 时 `body` 按原文发送（字符串原样，不再按 `contentType` 编码） |
+| `raw` | 否 | `true` 时保存完整响应：状态码、响应头和响应正文。对应 App「直接返回raw 数据」。省略按 `false`，只保存正文 |
 
 `parses[]` 每项：
 

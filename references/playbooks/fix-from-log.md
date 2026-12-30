@@ -24,6 +24,9 @@
 | 点了没反应 | `clickMode` 在 `gesture` / `node` 间切换；或改定位方式 |
 | 坐标偏移 | 核对 `resolution` 是否仍是采集分辨率；方向变化则重采 |
 | 条件拦住 | 检查 `when`，必要时 `invert` 或删掉过严条件 |
+| 拖拽找不到起点或终点 | 按 [choose-locator.md](choose-locator.md) 重采；核对点对象 `type` 和 `searchRegion` |
+| 随机弹窗打断后续步骤 | 开 `globalMonitor`，不要只在开头关一次 |
+| 等通知超时 | 加大 `timeoutSec`，核对通知文字，并确认 App 有通知读取权限 |
 | 变量未声明 | 在顶层 `variables` 补 `var_*` |
 | validate 失败 | 按报错的 `hint` 和 `doc` 改，不要猜 |
 

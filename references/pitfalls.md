@@ -15,3 +15,6 @@
 11. 条件省略 `checkCount` 只查 1 次。生成时要写入 `checkCount` / `checkIntervalMs`。
 12. 找图类动作的公开协议不带间隔。`duration` 建议 `80`，不要用默认 100 ms 去卡导出值。
 13. 用户没写匹配度、按下时长、检查次数这类 App 默认值时，要按 [constraints.md](constraints.md) 写入，不要留给导入再猜。`when.color` 默认 `0.85`，`clickColor` 默认 `0.95`。
+14. 「拖到某处」不要写成两个估测坐标的 `swipe`。先按定位页分别找起点和终点，再写 `slide`。
+15. 页面输入走 `inputText`；运行前让用户填变量，用 `dialogTip`。
+16. 任务全程要盯随机弹窗时，开 `globalMonitor`，不要只靠开头一次 `when`。

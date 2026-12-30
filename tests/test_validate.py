@@ -50,6 +50,14 @@ class ValidateExamplesTest(unittest.TestCase):
             "extract-node",
             "extract-ocr",
             "device-ops",
+            "click-feature",
+            "slide-drag",
+            "gesture-path",
+            "gesture-group",
+            "flow-watch",
+            "dialog-form",
+            "files-mail",
+            "runtime-ai",
             "ext-actions",
         ):
             with self.subTest(name=name):
@@ -985,7 +993,7 @@ class ToolingTest(unittest.TestCase):
         proc = run_tool("doctor")
         payload = json.loads(proc.stdout)
         self.assertIn("skillVersion", payload)
-        self.assertEqual(payload["skillVersion"], "1.0.0")
+        self.assertEqual(payload["skillVersion"], "1.1.0")
         self.assertIn("python", payload)
         self.assertIn("offlineReady", payload)
         self.assertTrue(payload["skillFiles"]["skillMd"])
@@ -1374,7 +1382,7 @@ class AppExportCompatTest(unittest.TestCase):
 
 
 class ValidateExtActionsTest(unittest.TestCase):
-    """2.0 起开放的动作：样例通过，常见错误被拦下。"""
+    """本次开放的动作：样例通过，常见错误被拦下。"""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -1439,13 +1447,23 @@ class ValidateExtActionsTest(unittest.TestCase):
         by_id["act_countdown"]["then"] = {"type": "stopMonitor"}
         self._fail_with(data, "then.type")
 
+    def test_http_string_body_rejects_params(self) -> None:
+        data, by_id = self._items()
+        by_id["act_http"]["params"] = {"x": 1}
+        self._fail_with(data, "string body cannot be combined with params")
+
+    def test_http_form_body_must_be_object(self) -> None:
+        data, by_id = self._items()
+        by_id["act_http"]["contentType"] = "form"
+        self._fail_with(data, "form body must be object")
+
     def test_pack_fills_ext_defaults(self) -> None:
         tool = load_tool()
         data, _ = self._items()
         filled = tool.fill_app_defaults(data)
         by_id = {item["id"]: item for item in filled["items"]}
-        self.assertEqual(by_id["act_merge"]["startHoldMs"], 100)
-        self.assertEqual(by_id["act_notify"]["timeoutSec"], 120)
+        self.assertEqual(by_id["act_merge"]["startHoldMs"], 80)
+        self.assertEqual(by_id["act_notify"]["timeoutSec"], 180)
         self.assertEqual(by_id["act_beep"]["waitFinish"], True)
         self.assertEqual(by_id["act_monitor_on"]["sync"], False)
 

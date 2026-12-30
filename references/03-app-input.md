@@ -64,3 +64,13 @@
 | `durationMs` | 否 | 用户没写时写入 App 默认 `1000`；运行时会夹到设备常用范围 |
 | `count` | 否 | 用户没写时写入 `1` |
 | `intervalMs` | 否 | 用户没写时写入 `100` |
+
+## playSound
+
+| 字段 | 说明 |
+|------|------|
+| `source` | `preset` 预设提示音（默认）\| `url` 网络音频 \| `tts` 朗读文字 |
+| `sound` | `preset` 时 `1~5` |
+| `url` / `text` | `url` / `tts` 时必填，可写 `@{变量名}` |
+| `count` / `intervalMs` | 播放次数（默认 `1`）/ 每次间隔（默认 `500`） |
+| `waitFinish` | 播完再进下一步，默认 `true` |

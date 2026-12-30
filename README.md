@@ -6,7 +6,7 @@
 
 本 Skill **只负责在电脑上生成任务包**。zip 需要你传到手机，在 App 里导入后才会变成可运行任务。任务在手机上的点击、输入由 App 执行。你在 App 里改过任务后，可以再导出 zip，交回电脑上的 Agent 继续改。
 
-当前 Skill 版本：**1.0.0**。仓库：[https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill)。许可：[MIT](LICENSE)。
+当前 Skill 版本：**1.1.0**。仓库：[https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill)。许可：[MIT](LICENSE)。
 
 ## 目录
 
@@ -136,6 +136,12 @@
 
 - 「用 auto-touch-skill，先打开计算器。如有上次结果先清除，再分组输入 12+34，点等号，确认显示 46。每次运行先回到桌面。」
 - 「把第 3 步改成点击数字 5，其它步骤别动。」
+- 「把这张卡片拖到回收站。」
+- 「任务跑着时如果弹出广告就关掉。」
+- 「运行前先弹出表单，让我填昵称。」
+- 「从 Download/data.xlsx 逐行读出名字。」
+- 「收到含验证码的通知后再继续。」
+- 「截一张图，让任务里的大模型看图回答。」
 - 「没有手机，先按 1080x2400 起草，我晚点再采集。」
 - 「校验这个任务包，有错就修。」
 - 「我已经把 App 导出的 zip 拷到电脑上了，按我刚才的修改继续改。」

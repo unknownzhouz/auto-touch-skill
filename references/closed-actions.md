@@ -7,7 +7,7 @@
 - `remote` 远程任务包：不是动作
 - `subJob` 子任务包：公开包不能引用别的任务
 - `clickImageGroup` 图片组：改写成 `multiJump`，每个分支一张图
-- `numberVar` 点类型：点对象只用 `fixed` `variable` `move` `image` `text` `color` `node`
+- `numberVar` 点类型：点对象只用 `fixed` `var` `move` `image` `text` `color` `node`
 - 把解析结果写入文件 / 文本组 / 剪贴板：`http.parses` / `ai.parses` 只写变量
 
 以下旧名已有公开写法：

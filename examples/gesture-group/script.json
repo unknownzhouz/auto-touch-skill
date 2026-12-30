@@ -1,0 +1,54 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-手势组",
+  "description": "随机执行两个手势。坐标仅作形状示例。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_random",
+      "actionType": "gestureGroup",
+      "name": "随机点两下",
+      "mode": "random",
+      "count": 2,
+      "items": [
+        {
+          "type": "click",
+          "x": 540,
+          "y": 1200,
+          "delayMs": [
+            100,
+            300
+          ]
+        },
+        {
+          "type": "swipe",
+          "startX": 540,
+          "startY": 1800,
+          "endX": 540,
+          "endY": 800,
+          "duration": 500
+        },
+        {
+          "type": "gesture",
+          "points": [
+            {
+              "x": 200,
+              "y": 1200
+            },
+            {
+              "x": 880,
+              "y": 1200
+            }
+          ],
+          "duration": 600
+        }
+      ]
+    }
+  ]
+}

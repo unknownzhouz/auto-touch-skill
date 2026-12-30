@@ -12,7 +12,7 @@ alwaysApply: true
 - App 工程在旁边：`/Users/zhouz/Developer/android/auto-touch/auto-touch`
 - App 导入编译器在 App 仓 `app/src/main/java/com/jshd/auto/core/ir/`
 - App 规划文档 `docs/ai-skill-job-generation-plan.md` 只留在 App 仓
-- 当前 Skill 版本 `1.0.0`；协议固定 `1.1`
+- 当前 Skill 版本 `1.1.0`；协议固定 `1.1`
 
 禁止写入本仓：
 

@@ -122,6 +122,18 @@ HTTP 密钥、账号口令不要写进公开 bundle，除非用户明确要求�
 | `toast.waitFinish` | `false` |
 | `vibrate` | `durationMs: 1000`，`count: 1`，`intervalMs: 100` |
 | `http.timeoutMs` | `0`，走原生默认 |
+| `http.retryCount` | `1` |
 | `script.timeoutMs` | `30000` |
 | `when.match` | `all` |
+| `slide` / `mergeSlide` `duration` | `800` |
+| `slide` 点 `holdMs`；`mergeSlide` `startHoldMs` / `endHoldMs` | `80` |
+| `clickFeature` `threshold` / `duration` | `0.85` / `80` |
+| `gestureGroup.mode` | `sequence` |
+| `globalMonitor` | `mode: start`，`sync: false`，`checkIntervalMs: 1500` |
+| `listenNotify` | `matchMode: contains`，`timeoutSec: 180`，`clickNotify: false` |
+| `countdown` | `then: pause`，`showUi: true` |
+| `excelRead` / `excelWrite` | `format: xls`，`rowMode: fixed` |
+| `email` | `smtpPort: 465`，`ssl: true` |
+| `playSound` | `source: preset`，`sound: 1`，`count: 1`，`intervalMs: 500`，`waitFinish: true` |
+| `ai` | `provider: deepseek`，`mode: text` |
 | `launchType` | 第一步是 `openApp` 或要从桌面开始：`homeFirst`。从当前界面开始：`immediate`。`init` / `pack` 漏写时补 `immediate` |

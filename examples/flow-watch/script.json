@@ -1,0 +1,141 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-分流与监听",
+  "description": "全局监听、分流、倒计时和等通知。坐标与模板仅作形状示例。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "variables": [
+    {
+      "id": "var_until",
+      "name": "截止",
+      "type": "time",
+      "value": "23:59:59"
+    }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_monitor_on",
+      "actionType": "globalMonitor",
+      "name": "开始监听",
+      "mode": "start",
+      "sync": false,
+      "checkIntervalMs": 1500,
+      "monitors": [
+        {
+          "name": "关广告",
+          "match": "expr",
+          "expr": "1&(2|3)",
+          "items": [
+            {
+              "type": "image",
+              "imagePath": "images/ad_close.png",
+              "searchRegion": [
+                0,
+                0,
+                1080,
+                600
+              ]
+            },
+            {
+              "type": "text",
+              "text": "跳过",
+              "ocrMode": "A"
+            },
+            {
+              "type": "color",
+              "color": "#FFFFFF",
+              "x": 40,
+              "y": 40
+            }
+          ],
+          "then": {
+            "type": "goto",
+            "target": "act_close"
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "action",
+      "id": "act_close",
+      "actionType": "click",
+      "name": "关闭广告",
+      "x": 1000,
+      "y": 80
+    },
+    {
+      "itemType": "action",
+      "id": "act_jump",
+      "actionType": "multiJump",
+      "name": "按画面分流",
+      "checkCount": 3,
+      "checkIntervalMs": 1000,
+      "items": [
+        {
+          "type": "text",
+          "text": "登录",
+          "ocrMode": "A",
+          "then": {
+            "type": "goto",
+            "target": "act_login"
+          }
+        },
+        {
+          "type": "image",
+          "imagePath": "images/home.png",
+          "then": {
+            "type": "next"
+          }
+        }
+      ],
+      "onFail": {
+        "type": "stop"
+      }
+    },
+    {
+      "itemType": "action",
+      "id": "act_login",
+      "actionType": "empty",
+      "name": "登录页占位"
+    },
+    {
+      "itemType": "action",
+      "id": "act_countdown",
+      "actionType": "countdown",
+      "name": "等到截止",
+      "varId": "var_until",
+      "then": {
+        "type": "stop"
+      },
+      "showUi": true
+    },
+    {
+      "itemType": "action",
+      "id": "act_notify",
+      "actionType": "listenNotify",
+      "name": "等验证码通知",
+      "text": "验证码",
+      "matchMode": "contains",
+      "timeoutSec": 180,
+      "clickNotify": false
+    },
+    {
+      "itemType": "action",
+      "id": "act_monitor_off",
+      "actionType": "globalMonitor",
+      "name": "结束监听",
+      "mode": "stop",
+      "onSuccess": {
+        "type": "stop"
+      },
+      "onFail": {
+        "type": "stop"
+      }
+    }
+  ]
+}

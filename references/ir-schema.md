@@ -18,7 +18,7 @@ files/           # 可选；文本组、脚本等
 ```json
 {
   "protocolVersion": "1.1",
-  "skillVersion": "1.0.0",
+  "skillVersion": "1.1.0",
   "createdAt": "2026-03-26T12:00:00Z",
   "generator": "auto-touch-skill",
   "device": { "serial": "emulator-5554", "model": "Pixel" },
@@ -43,7 +43,7 @@ files/           # 可选；文本组、脚本等
 | `dpi` | number | 可选 |
 | `variables` | array | 可选；`{ id: var_*, type, name?, scope? }`。`type` 为 `text` `number` `position` `area` `picture` `textArray` `numberArray` `time` `timeNow`。`scope` 省略为 `job`；仅用户明确要求时写 `global`。字符串插值写 `@{name}` |
 | `textGroups` | array | 可选；`{ id: tg_*, file: files/..., name? }` |
-| `items` | array | 顶层节点列表 |
+| `items` | array | 顶层节点列表。先用 [action-catalog.md](action-catalog.md) 找到分册，再读该分册字段 |
 
 未知顶层字段会被 validate 拒绝。  
 OCR 路径建议显式写 `ocrMode`。省略时按原生默认 `A`。
@@ -58,7 +58,7 @@ OCR 路径建议显式写 `ocrMode`。省略时按原生默认 `A`。
 | `delayMs` | 执行**前**等待。三种写法只选一种：固定 number、随机 `[min,max]`、或整数 number 变量 `"var_*"` |
 | `loop` | 三种写法只选一种：`{ "count": n }`、`{ "min": a, "max": b }`、或 `{ "varId": "var_*" }`。变量必须是整数 number |
 | `onSuccess` / `onFail` | **对象**，见下「成功/失败流」 |
-| `actionType` | 仅 action；见 action-catalog |
+| `actionType` | 仅 action；先查 action-catalog，字段在对应分册 |
 | `actions` | 仅 group：子动作数组 |
 | `enabled` | 可选，默认 true |
 | `when` | 可选，简单条件；失败则该节点失败 |

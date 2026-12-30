@@ -6,7 +6,7 @@ This is an Agent Skill for **Grok Build, Cursor, Claude Code, and Codex**. The A
 
 This Skill **only generates the task bundle on the computer**. You copy the zip to the phone and import it in the App; only then does it become a runnable job. Taps and input on the phone are performed by the App. After you edit a job in the App, you can export a zip and bring it back to the Agent on the computer.
 
-Current Skill version: **1.0.0**. Repository: [https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill). License: [MIT](LICENSE).
+Current Skill version: **1.1.0**. Repository: [https://github.com/unknownzhouz/auto-touch-skill](https://github.com/unknownzhouz/auto-touch-skill). License: [MIT](LICENSE).
 
 ## Contents
 
@@ -136,6 +136,12 @@ You can say:
 
 - “Use auto-touch-skill, first open Calculator. Clear a previous result if needed, enter 12+34 in a group, tap equals, and confirm the screen shows 46. Return to the home screen at the start of each run.”
 - “Change step 3 to tap the digit 5. Leave the other steps alone.”
+- “Drag this card to the recycle bin.”
+- “If an ad pops up while the job is running, close it.”
+- “Before the job starts, show a form and let me fill in a nickname.”
+- “Read names row by row from Download/data.xlsx.”
+- “Wait for a notification that contains a verification code, then continue.”
+- “Take a screenshot and let the in-job model answer what is in the image.”
 - “No phone right now. Draft for 1080x2400 first; I will capture later.”
 - “Validate this task bundle and fix any errors.”
 - “I already copied the zip exported from the App onto the computer. Continue from my last edits.”

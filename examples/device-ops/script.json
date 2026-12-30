@@ -50,6 +50,22 @@
     },
     {
       "itemType": "action",
+      "id": "act_beep",
+      "actionType": "playSound",
+      "source": "preset",
+      "sound": 1,
+      "count": 1,
+      "intervalMs": 500,
+      "waitFinish": true
+    },
+    {
+      "itemType": "action",
+      "id": "act_close",
+      "actionType": "closeApp",
+      "packageName": "com.android.settings"
+    },
+    {
+      "itemType": "action",
       "id": "act_script",
       "actionType": "script",
       "scriptPath": "files/hello.js",

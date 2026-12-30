@@ -5,13 +5,15 @@ description: >-
   Generates an importable 自动按键点击 job zip from authorized Android device
   capture via ADB, then validates and packs it. Use when the user explicitly
   asks to create or edit 自动按键点击 automation jobs, click-image templates,
-  click-node or click-text flows, groups/loops, text groups, or pack a job zip.
+  click-node or click-text flows, drag-and-drop, groups/loops, text groups,
+  Excel or email steps, in-job AI, or pack a job zip.
   Users copy the zip to the phone, then import it in the App under 工具 → 任务包.
   The same page can export a zip for later Agent edits. Zip filename may follow
   the job name. Shared-folder export writes to a fixed phone directory. If the
   phone is still connected, the Agent can fetch or place the zip by that path;
   otherwise the user copies the file.
-  Not for in-app runtime LLM actions.
+  The Skill itself only writes the job zip on the computer. An `ai` step inside
+  the job runs later in the App, after import.
 license: MIT
 compatibility: >-
   Needs a local shell, Python 3.10+, and file read/write. Device capture also
@@ -52,7 +54,14 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
    - 写脚本： [constraints.md](references/constraints.md) + 当前动作分册
    - 变量 / 文本组：再读 [05-variables.md](references/05-variables.md)
    - 提取 / HTTP / 脚本 / `variable` 动作：再读 [05-data-file.md](references/05-data-file.md)
-   - 拖拽 / 手势组 / 分流 / 全局监听 / 倒计时 / 等通知 / 弹窗表单 / Excel / 邮件 / 分享 / 声音 / AI：再读 [06-more-actions.md](references/06-more-actions.md)
+   - 拖拽 / 合成拖拽：再读 [06-slide.md](references/06-slide.md)
+   - 分流 / 全局监听 / 倒计时 / 等通知：再读 [07-flow.md](references/07-flow.md)
+   - 运行前弹窗或让用户填变量：再读 [08-dialog.md](references/08-dialog.md)
+   - Excel / 分享文件 / 邮件：再读 [09-files.md](references/09-files.md)
+   - 任务里看图问答或调用大模型：再读 [10-ai.md](references/10-ai.md)
+   - 手势组：再读 [01-touch-actions.md](references/01-touch-actions.md) 的 gestureGroup 节
+   - 特征点图：再读 [02-vision-actions.md](references/02-vision-actions.md) 的 clickFeature 节
+   - 提示音 / 朗读：再读 [03-app-input.md](references/03-app-input.md) 的 playSound 节
    - `validate` 失败：按 error 的 `hint` / `doc` 回读对应页。`APP_VALUE` warning 不是失败
 6. 对用户只汇报：做了什么、产出路径、是否通过校验、需要人工复查的项。
 
@@ -64,7 +73,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 4. 写入 `script.json` 前读 [constraints.md](references/constraints.md)。边界以该页为准。
 5. 改完必须 `validate`；有 error 按报错里的 `hint` / `doc` 修，再 `validate`，通过后才 `pack`。App 导出包（`taskId > 0`）里的 `APP_VALUE` warning 是用户原值，没点名的步骤不要改。
 6. 仅操作用户授权设备。拒绝验证码绕过、支付、盗号、未授权自动化。
-7. 点控件前先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 建议带稳定 `nodeId`。
+7. 点控件、拖拽的起点和终点，都先走 [choose-locator.md](references/playbooks/choose-locator.md)。`clickNode` / `scrollRow` / `extract.mode=node` / 节点条件 / 点对象 `type: node` 必须先 `dump-ui --query`，字段从匹配节点抄；`depth` 写入 `nodeDepth`。`extract.mode=node` 建议带稳定 `nodeId`。
 8. 先 `doctor`。缺目标 App、成功标准或当前页时，用一条短消息问清，再采集。
 9. OCR 路径建议显式写 `ocrMode`，省略按原生默认 `A`。节点文字不要写。
 10. 变量默认关联当前任务。用户明确要求全局变量时，才写 `"scope": "global"`。
@@ -79,15 +88,23 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 |----------|------|--------|
 | 截区域 / 做点击图片模板 | [crop-click-image.md](references/playbooks/crop-click-image.md) | 03~05 与其它动作分册 |
 | 点按钮 / 控件 / 文字 / 图标 / 坐标 | [choose-locator.md](references/playbooks/choose-locator.md) → 选中动作的分册节 | 未选中的分册 |
-| 打开 App、签到、关弹窗、滑一下 | [simple-checkin.md](references/playbooks/simple-checkin.md) → [choose-locator.md](references/playbooks/choose-locator.md) → 选中动作的分册节 | 变量页与数据动作页 |
+| 图标会缩放或轻微变形 | [choose-locator.md](references/playbooks/choose-locator.md) → [02-vision-actions.md](references/02-vision-actions.md) 的 clickFeature 节 | 06 以后的分册 |
+| 打开 App、签到、当前页关一次弹窗、滑一下 | [simple-checkin.md](references/playbooks/simple-checkin.md) → [choose-locator.md](references/playbooks/choose-locator.md) → 选中动作的分册节 | 变量页与数据动作页 |
+| 把 A 拖到 B / 合成两个相同目标 | [choose-locator.md](references/playbooks/choose-locator.md) → [06-slide.md](references/06-slide.md) | 把拖拽写成 `swipe`，除非用户只要两个固定坐标滑动 |
 | 打开页面并输入文字 | [form-input.md](references/playbooks/form-input.md) → [03-app-input.md](references/03-app-input.md) | 找图深页，除非定位页要求切图 |
-| 打开网页 / 小程序 / 音量 / 震动 / 按键 / Toast | [03-app-input.md](references/03-app-input.md) 或 [01-touch-actions.md](references/01-touch-actions.md) 对应节 | 变量页、数据动作页与找图深页 |
+| 运行前弹窗提示，或让用户填变量 | [08-dialog.md](references/08-dialog.md) + [05-variables.md](references/05-variables.md) | 页面输入 playbook |
+| 打开网页 / 小程序 / 音量 / 震动 / 按键 / Toast / 关闭 App / 提示音 / 朗读 | [03-app-input.md](references/03-app-input.md) 或 [01-touch-actions.md](references/01-touch-actions.md) 对应节 | 变量页、数据动作页与找图深页 |
+| 手势组 / 随机点几下 | [01-touch-actions.md](references/01-touch-actions.md) 的 gestureGroup 节 | 其它分册 |
 | 列表滚到某一项 | [scroll-list.md](references/playbooks/scroll-list.md) | 04 以外的结构说明 |
-| 看到某图/字/色再执行 | [04-structure.md](references/04-structure.md) | 条件公式 |
+| 看到某图/字/色再执行 | [04-structure.md](references/04-structure.md) | 06 以后的分册，除非同时要分流或全局监听 |
+| 按画面走不同分支 | [07-flow.md](references/07-flow.md) 的 multiJump 节 + [04-structure.md](references/04-structure.md) | 触控全集 |
+| 任务运行中反复关弹窗 / 处理掉线 | [07-flow.md](references/07-flow.md) 的 globalMonitor 节 | 只关一次弹窗的签到 playbook |
+| 等到某个时刻 / 等通知或验证码 | [07-flow.md](references/07-flow.md) 对应节 | 触控全集 |
 | 合并前 N 步为分组并循环，次数用固定、随机或变量 | [group-loop.md](references/playbooks/group-loop.md) | 其它 playbook |
 | 多条话术 / 变量绑定 | [05-variables.md](references/05-variables.md) | 触控全集 |
 | 提取 / HTTP / 脚本 / 改变量 | [05-data-file.md](references/05-data-file.md) | 触控全集 |
-| 拖拽 / 手势组 / 分流 / 监听 / 表单 / 文件 / 通知 / AI | [06-more-actions.md](references/06-more-actions.md) | 触控全集 |
+| 读/写 Excel、分享文件、发邮件 | [09-files.md](references/09-files.md) | 触控全集 |
+| 任务里看图问答、让大模型回答或操作屏幕 | [10-ai.md](references/10-ai.md) + [05-variables.md](references/05-variables.md) | 触控全集 |
 | 按失败现象改脚本 | [fix-from-log.md](references/playbooks/fix-from-log.md) | 无现场时不要整份重写 |
 | 修改已有 `script.json` | [edit-existing.md](references/playbooks/edit-existing.md) | 不要无故重编号 |
 | 任意生成任务 | 先匹配上表场景。对不上时再读 [ir-schema.md](references/ir-schema.md) + [action-catalog.md](references/action-catalog.md)，跳到对应分册 | 全部 playbook |
@@ -104,7 +121,7 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 
 **动作**：`click` `swipe` `gesture` `inputText` `openApp` `closeApp` `key` `toast` `clickImage` `clickContinue` `clickArea` `clickAreaRandom` `gestureMulti` `clickText` `clickColor` `clickNode` `scrollRow` `openWeb` `openWeMiniApp` `volume` `vibrate` `variable` `extract` `http` `script` `slide` `mergeSlide` `clickFeature` `gestureGroup` `multiJump` `globalMonitor` `countdown` `listenNotify` `dialogTip` `excelRead` `excelWrite` `email` `shareFile` `playSound` `ai`
 
-其余一律 closed。名单：[closed-actions.md](references/closed-actions.md)。字段表：[action-catalog.md](references/action-catalog.md)。
+其余一律 closed。名单：[closed-actions.md](references/closed-actions.md)。分册索引：[action-catalog.md](references/action-catalog.md)。字段以对应分册为准。
 
 协议固定 `"protocolVersion": "1.1"`。manifest 与 script 都必须写，且保持一致。
 新建包 `taskId` 写 `0`。从 App 导出的包会带回本机任务 id，改稿时原样保留。
@@ -123,7 +140,8 @@ python3 "$SKILL_ROOT/scripts/tool.py" <command>
 - [ ] 写脚本前读 constraints.md，并按场景路由读 playbook 与当前分册
 - [ ] 用到变量或文本组时再读 05-variables.md
 - [ ] 用到提取 / HTTP / 脚本 / variable 动作时再读 05-data-file.md
-- [ ] 用到 06 分册里的动作时再读 06-more-actions.md
+- [ ] 用到拖拽时再读 06-slide.md；分流 / 监听 / 倒计时 / 等通知再读 07-flow.md
+- [ ] 用到运行前弹窗时再读 08-dialog.md；Excel / 分享 / 邮件再读 09-files.md；任务里的大模型再读 10-ai.md
 - [ ] 写/改 script.json；已有节点优先 patch --id，不要无故重编号
 - [ ] tool.py validate ./task_bundle ；失败则按每条 error 的 hint/doc 修复。导出包里的 APP_VALUE warning 不要为了消掉去改没点名的步骤
 - [ ] tool.py pack ./task_bundle ；默认写出 `<taskName>.zip`。用户指定了 zip 名时再加 `-o`

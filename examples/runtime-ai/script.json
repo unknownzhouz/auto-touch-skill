@@ -1,0 +1,60 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-任务里看图",
+  "description": "截图后让任务里的大模型回答。apiKey 留空，导入后在 App 里补。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "variables": [
+    {
+      "id": "var_shot",
+      "name": "截图",
+      "type": "picture"
+    },
+    {
+      "id": "var_answer",
+      "name": "回答",
+      "type": "text",
+      "value": ""
+    },
+    {
+      "id": "var_title",
+      "name": "标题",
+      "type": "text",
+      "value": ""
+    }
+  ],
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_shot",
+      "actionType": "variable",
+      "name": "截屏",
+      "varId": "var_shot",
+      "op": "capture"
+    },
+    {
+      "itemType": "action",
+      "id": "act_ai",
+      "actionType": "ai",
+      "name": "看图回答",
+      "provider": "qwen",
+      "apiKey": "",
+      "question": "图里写了什么",
+      "images": [
+        "var_shot"
+      ],
+      "mode": "text",
+      "saveTo": "var_answer",
+      "parses": [
+        {
+          "path": "title",
+          "saveTo": "var_title"
+        }
+      ]
+    }
+  ]
+}

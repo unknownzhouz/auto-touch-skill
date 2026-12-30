@@ -42,4 +42,4 @@
 
 - 不要把整屏存进 `images/` 当模板。
 - 不要在 dump 已有稳定节点时坚持只用找图；先走定位选择。
-- 不要用 closed 的 `clickFeature` 凑合。颜色目标改用已开放的 `clickColor`。
+- 普通按钮优先 `clickImage`。图标有缩放或轻微变形时，再用已开放的 `clickFeature`。颜色目标改用 `clickColor`。

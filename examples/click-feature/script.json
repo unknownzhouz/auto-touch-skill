@@ -1,0 +1,24 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-特征点图",
+  "description": "图标会缩放时用 clickFeature。模板仅作形状示例。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_feature",
+      "actionType": "clickFeature",
+      "name": "特征点图标",
+      "imagePath": "images/feature.png",
+      "threshold": 0.85,
+      "checkCount": 1,
+      "checkIntervalMs": 500,
+      "duration": 80
+    }
+  ]
+}

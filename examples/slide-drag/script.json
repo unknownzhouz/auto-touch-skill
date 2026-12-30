@@ -1,0 +1,63 @@
+{
+  "protocolVersion": "1.1",
+  "taskName": "示例-拖拽",
+  "description": "按图拖到文字，以及合成两个相同目标。坐标与模板仅作形状示例。",
+  "launchType": "immediate",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "dpi": 480,
+  "items": [
+    {
+      "itemType": "action",
+      "id": "act_slide",
+      "actionType": "slide",
+      "name": "拖到回收站",
+      "start": {
+        "type": "image",
+        "imagePath": "images/card.png",
+        "holdMs": 120,
+        "searchRegion": [
+          0,
+          1200,
+          1080,
+          2400
+        ]
+      },
+      "via": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -300
+        }
+      ],
+      "end": {
+        "type": "text",
+        "text": "回收站",
+        "ocrMode": "A"
+      },
+      "duration": [
+        600,
+        900
+      ],
+      "checkCount": 3,
+      "checkIntervalMs": 800
+    },
+    {
+      "itemType": "action",
+      "id": "act_merge",
+      "actionType": "mergeSlide",
+      "name": "合成卡片",
+      "target": {
+        "type": "image",
+        "imagePath": "images/card.png"
+      },
+      "duration": 800,
+      "startHoldMs": 80,
+      "endHoldMs": 80,
+      "checkCount": 1,
+      "checkIntervalMs": 500
+    }
+  ]
+}

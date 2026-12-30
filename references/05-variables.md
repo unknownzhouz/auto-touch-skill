@@ -11,8 +11,11 @@
 | `delayMs`、`loop.varId`、`matchIndex` / `nodeIndex`、`scrollRow.varId`、`arrayIndexVar` | 整数 `number` |
 | `click.varId`、`clickContinue.varId`、`swipe.startVarId` / `endVarId` | `position` |
 | `clickAreaRandom.varId`、`searchRegionVar` | `area` |
-| `clickImage.varId`、`when.image.varId` | `picture` |
+| `clickImage.varId`、`clickFeature.varId`、`when.image.varId`、点对象 `type: image` 的 `varId`、`ai.images[]` | `picture` |
 | `clickText.varId` | `text` 或 `number` |
+| `listenNotify.varId`、`dialogTip` 输入/单选 `varId`、Excel 读 `saveTo` | `text` 或 `number` |
+| `countdown.varId` | `time` |
+| 点对象 `type: var` 的 `varId` | `position` |
 | `inputText.varId`、`when.text.varId` | `text` `number` `textArray` `numberArray` |
 | `openWeb.varId` | `text` `textArray` `numberArray` |
 | `extract.saveTo` | `text` `number` `time` `timeNow` `textArray` `numberArray` |
@@ -29,8 +32,8 @@
 
 | 写法 | 可用位置 |
 |------|----------|
-| `@{变量名}` | `inputText.text`、`toast.text`、`clickText.text`、`when.text.text`、`clickNode` / `extract.mode=node` / `when.node` 的 `packageName` `nodeClass` `nodeId` `nodeText` `nodeDepth`、`http.url` `headers` `params` `body`、`variable` 且 `op=set` 的 text `value` |
-| 按 id 取值 | `delayMs`、`loop.varId`、`matchIndex` / `nodeIndex`、`inputText.varId`、`clickText.varId`、`when.text.varId`、`openWeb.varId`、`scrollRow.varId`、`variable.varId`、`extract.saveTo`、`click.varId`、`clickContinue.varId`、`swipe.startVarId`/`endVarId`、`clickAreaRandom.varId`、`clickImage.varId`、`when.image.varId`、`searchRegionVar`、`arrayIndexVar` |
+| `@{变量名}` | `inputText.text`、`toast.text`、`clickText.text`、`when.text.text`、点对象 `type: text` 的 `text`、`clickNode` / `extract.mode=node` / `when.node` 的 `packageName` `nodeClass` `nodeId` `nodeText` `nodeDepth`、`http.url` `headers` `params` `body`、`key.count`、`listenNotify.text`、`dialogTip.content`、`email.to` `subject` `content`、`playSound.url` `text`、`excelRead` / `excelWrite` / `shareFile` 的 `path`、Excel `row` / `col` / 写 `value`、`ai.question` `headers`、`variable` 且 `op=set` 的 text `value` |
+| 按 id 取值 | `delayMs`、`loop.varId`、`matchIndex` / `nodeIndex`、`inputText.varId`、`clickText.varId`、`when.text.varId`、`openWeb.varId`、`scrollRow.varId`、`variable.varId`、`extract.saveTo`、`click.varId`、`clickContinue.varId`、`swipe.startVarId`/`endVarId`、`clickAreaRandom.varId`、`clickImage.varId`、`clickFeature.varId`、`when.image.varId`、`searchRegionVar`、`arrayIndexVar`、点对象 `varId`、`listenNotify.varId`、`countdown.varId`、`dialogTip` 字段 `varId`、Excel 读 `saveTo`、`http.saveTo` / `parses.saveTo`、`ai.saveTo` / `images` / `parses.saveTo` |
 | 按名字读写 | `script` 里 `auto.getVar("变量名")` / `auto.setVar("变量名", 值)` |
 
 有多种类型的字段必须互斥：
